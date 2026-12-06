@@ -378,7 +378,8 @@ body.dark .leaflet-container{filter:none}
     </div></div>
   <div class="view" id="vCheck"><div class="scroll" id="ckBody"></div></div>
   <div class="view" id="vFeas"><div class="scroll"><div class="ctl"><label>Sale price /m² <input id="fSale" type="number" step="50" style="width:90px"></label><label>Build cost /m² <input id="fBuild" type="number" step="25" style="width:90px"></label><label>Parking /unit <input id="fPark" type="number" step="0.1" style="width:70px"></label><label>Parking cost /space <input id="fPC" type="number" step="500" style="width:100px"></label><label>Retail /m² <input id="fRS" type="number" step="50" style="width:90px"></label><label>Office /m² <input id="fOS" type="number" step="50" style="width:90px"></label><label>Parking /100 m² office <input id="fOP" type="number" step="0.1" style="width:70px"></label><label>/100 m² retail <input id="fRP" type="number" step="0.1" style="width:70px"></label></div><div id="feasBody"></div></div></div>
-  <div class="view" id="vSheets"><div class="scroll"><div class="ctl"><button class="pri" data-x="pdf">Download PDF (A3)</button><button data-x="sheetsvg">Download SVG sheets</button><span class="muted">Scale is picked to fit A3.</span></div><div class="card" id="sh1"></div><div class="card" style="margin-top:16px" id="sh2"></div></div></div>
+  <div class="view" id="vSheets"><div class="scroll"><div class="ctl"><button class="pri" data-x="pdf">Download PDF (A3)</button><button data-x="sheetsvg">Download SVG sheets</button><span class="muted">Scale is picked to fit A3.</span></div>
+    <div class="ctl" id="shInfo"><label>Client <input data-si="client" type="text" style="width:150px"></label><label>Location <input data-si="location" type="text" style="width:150px"></label><label>Year <input data-si="year" type="text" style="width:60px"></label><label>Drawn by <input data-si="drawn" type="text" style="width:120px"></label><label>Approved by <input data-si="approved" type="text" style="width:120px"></label></div><div class="card" id="sh1"></div><div class="card" style="margin-top:16px" id="sh2"></div></div></div>
 </main>
 </div>
 <div class="modal" id="modal"><div class="mbox">
@@ -1885,8 +1886,7 @@ function siteSVG(m,o){
 
 /* ---------- sheets (mm, A3) ---------- */
 function sheetSVG(m,which,font){
-  font=font||'Helvetica';const Wm=420,Hm=297,mg=10,tb={w:120,h:38};
-  const area={x:mg+4,y:mg+4,w:Wm-2*mg-8,h:Hm-2*mg-8-tb.h-4};
+  font=font||ROOL.fam;const Wm=420,Hm=297;
   let views=[];
   if(which===1){
     m.levels.forEach((L,li)=>{const g=geo(m,li);views.push({cap:`${L.name} plan`,s:planSVG(m,li,g,{exp:true,font,finishes:true,ghost:null}),bbox:{x:-2.4,y:-2.4,w:m.W+4.8,h:m.D+5.2}})});
@@ -1896,22 +1896,16 @@ function sheetSVG(m,which,font){
     views.push({cap:'Section A-A',s:sa.s,bbox:sa.bbox},{cap:'Section B-B',s:sb.s,bbox:sb.bbox});
   }
   const cols=which===1?Math.min(views.length,3):3,rows=Math.ceil(views.length/cols);
-  const cw=area.w/cols,ch=area.h/rows;
   let scale=500;
+  const fr0=roolFrame('A3',{fam:font}),area=fr0.area,cw=area.w/cols,ch=area.h/rows;
   for(const sc of [50,100,200,250,500]){const k=1000/sc;if(views.every(v=>v.bbox.w*k<=cw-4&&v.bbox.h*k<=ch-10)){scale=sc;break}}
   const k=1000/scale;
-  let s=`<svg xmlns="http://www.w3.org/2000/svg" width="${Wm}mm" height="${Hm}mm" viewBox="0 0 ${Wm} ${Hm}" font-family="${font}"><rect width="${Wm}" height="${Hm}" fill="#fff"/><rect x="${mg}" y="${mg}" width="${Wm-2*mg}" height="${Hm-2*mg}" fill="none" stroke="#000" stroke-width="0.5"/>`;
+  const fr=roolFrame('A3',roolInfo(m,{fam:font,title:which===1?'Floor plans':'Elevations and sections',scale:'1:'+scale,sheet:which===1?'A1.01':'A2.01'}));
+  let s=`<svg xmlns="http://www.w3.org/2000/svg" width="${Wm}mm" height="${Hm}mm" viewBox="0 0 ${Wm} ${Hm}" font-family="${font}"><rect width="${Wm}" height="${Hm}" fill="#fff"/>`;
   views.forEach((v,i)=>{const c=i%cols,r=Math.floor(i/cols);const ox=area.x+c*cw+(cw-v.bbox.w*k)/2,oy=area.y+r*ch+(ch-10-v.bbox.h*k)/2;
     s+=`<g transform="translate(${F2(ox-v.bbox.x*k)},${F2(oy-v.bbox.y*k)}) scale(${F2(k)})">${v.s}</g>`;
-    s+=`<text x="${F2(area.x+c*cw+cw/2)}" y="${F2(area.y+r*ch+ch-3)}" font-size="3.2" font-weight="bold" text-anchor="middle">${esc(v.cap)} — 1:${scale}</text>`;});
-  const tx=Wm-mg-tb.w,ty=Hm-mg-tb.h,d=new Date().toISOString().slice(0,10);
-  s+=`<rect x="${tx}" y="${ty}" width="${tb.w}" height="${tb.h}" fill="#fff" stroke="#000" stroke-width="0.4"/><line x1="${tx}" y1="${ty+14}" x2="${tx+tb.w}" y2="${ty+14}" stroke="#000" stroke-width="0.25"/><line x1="${tx}" y1="${ty+26}" x2="${tx+tb.w}" y2="${ty+26}" stroke="#000" stroke-width="0.25"/><line x1="${tx+60}" y1="${ty+14}" x2="${tx+60}" y2="${ty+tb.h}" stroke="#000" stroke-width="0.25"/>`;
-  s+=`<text x="${tx+3}" y="${ty+6}" font-size="2.4" fill="#555">PROJECT</text><text x="${tx+3}" y="${ty+11.5}" font-size="4.4" font-weight="bold">${esc(m.name)}</text>`;
-  s+=`<text x="${tx+3}" y="${ty+18}" font-size="2.2" fill="#555">DRAWING</text><text x="${tx+3}" y="${ty+23}" font-size="3.4">${which===1?'Floor plans':'Elevations and sections'}</text>`;
-  s+=`<text x="${tx+63}" y="${ty+18}" font-size="2.2" fill="#555">SCALE</text><text x="${tx+63}" y="${ty+23}" font-size="3.4">1:${scale} @ A3</text>`;
-  s+=`<text x="${tx+3}" y="${ty+30}" font-size="2.2" fill="#555">DATE</text><text x="${tx+3}" y="${ty+35}" font-size="3.2">${d}</text>`;
-  s+=`<text x="${tx+63}" y="${ty+30}" font-size="2.2" fill="#555">SHEET</text><text x="${tx+63}" y="${ty+35}" font-size="3.2">A-${which===1?'101':'201'}  (${which} of 2)</text>`;
-  s+=`<text x="${mg+2}" y="${Hm-mg-2}" font-size="2.2" fill="#777">Concept drawing generated by Floor Plan Studio. Not for construction. Generic checks only, verify against local code.</text>`;
+    s+=`<text x="${F2(area.x+c*cw+cw/2)}" y="${F2(area.y+r*ch+ch-3)}" font-size="3.2" font-weight="bold" font-family="${font}" text-anchor="middle">${esc(v.cap)} — 1:${scale}</text>`;});
+  s+=fr.s;
   return s+'</svg>';
 }
 
@@ -3437,6 +3431,7 @@ $('#secY').addEventListener('input',e=>{UI.secY=+e.target.value;renderSections()
 $('#secX').addEventListener('input',e=>{UI.secX=+e.target.value;renderSections()});
 function renderElevs(){$('#elevs').innerHTML=['S','E','N','W'].map(d=>`<div class="card">${wrap(elevSVG(M,d))}</div>`).join('')}
 function renderSheets(){
+  const SI=ensureSheetInfo(M);document.querySelectorAll('#shInfo [data-si]').forEach(e=>{if(document.activeElement!==e)e.value=SI[e.dataset.si]||''});
   for(const i of [1,2]){const s=sheetSVG(M,i,'Chivo Mono,Helvetica,sans-serif').replace('<svg ','<svg style="width:100%;height:auto" ');$('#sh'+i).innerHTML=s}
 }
 
@@ -3685,11 +3680,11 @@ function loadScript(src){return new Promise((res,rej)=>{if([...document.scripts]
 async function makePDF(){
   await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
   await loadScript('https://cdn.jsdelivr.net/npm/svg2pdf.js@2.2.3/dist/svg2pdf.umd.min.js');
-  const {jsPDF}=window.jspdf;const doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a3'});
+  const {jsPDF}=window.jspdf;const doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a3'});const fam=await roolFonts(doc);
   const holder=$('#pdfwork');
   for(const i of [1,2]){
     if(i>1)doc.addPage('a3','landscape');
-    holder.innerHTML=sheetSVG(M,i,'helvetica');
+    holder.innerHTML=roolMonoAnchors(sheetSVG(M,i,fam));
     await doc.svg(holder.firstElementChild,{x:0,y:0,width:420,height:297});
   }
   holder.innerHTML='';
@@ -3714,12 +3709,12 @@ document.addEventListener('click',async e=>{
     else if(x==='ifc'){const t=toIFC(M);await offer(n+'-ifc.zip',makeZip([{name:n+'.ifc',data:t}]),{name:n+'.ifc',text:t})}
     else if(x==='json'){const t=toBIMJSON(M);await offer(n+'-archicad.json',t,{name:n+'-archicad.json',text:t})}
     else if(x==='svg'){const t=planFileSVG(UI.li);await offer(n+'-'+slugL(UI.li)+'.svg',t,{name:n+'.svg',text:t})}
-    else if(x==='sheetsvg'){await offer(n+'-sheets.zip',makeZip([1,2].map(i=>({name:`${n}-sheet-${i}.svg`,data:sheetSVG(M,i,'Helvetica')}))),null)}
+    else if(x==='sheetsvg'){await offer(n+'-sheets.zip',makeZip([1,2].map(i=>({name:`${n}-sheet-${i}.svg`,data:sheetSVG(M,i,'Chivo Mono,Helvetica,sans-serif')}))),null)}
     else if(x==='pdf'){b.disabled=true;toast('Building PDF…');try{const buf=await makePDF();await offer(n+'-sheets.pdf',buf,null)}catch(err){toast('PDF failed. Use the SVG sheets instead.');console.error(err)}b.disabled=false}
     else if(x==='zip'){
       const files=[{name:n+'.dxf',data:toDXF(M)},{name:n+'.ifc',data:toIFC(M)},{name:n+'-archicad.json',data:toBIMJSON(M)},{name:n+'-model.json',data:serialize(M)}];
       M.levels.forEach((L,i)=>files.push({name:`${n}-${slugL(i)}.svg`,data:planFileSVG(i)}));
-      [1,2].forEach(i=>files.push({name:`${n}-sheet-${i}.svg`,data:sheetSVG(M,i,'Helvetica')}));
+      [1,2].forEach(i=>files.push({name:`${n}-sheet-${i}.svg`,data:sheetSVG(M,i,'Chivo Mono,Helvetica,sans-serif')}));
       await offer(n+'.zip',makeZip(files),null);
     }
   }catch(err){toast('Export failed: '+(err.message||err));console.error(err)}
@@ -4721,6 +4716,71 @@ bootApp();
 applyModeUI();
 
 
+
+/* ================= ROOL STUDIO drawing sheet (A3 landscape / A4 portrait) ================= */
+var ROOL={fam:'helvetica'};
+function ensureSheetInfo(m){if(!m.sheet)m.sheet={client:'',location:'',year:String(new Date().getFullYear()),drawn:'ROOL STUDIO',approved:'G. Shatri'};return m.sheet}
+function roolArea(m){try{if(m.mode==='bld'&&m.levels.length)return bldStats(m).gia;return (m.levels||[]).length*m.W*m.D}catch(_){return 0}}
+function roolFit(s,size,maxW){s=String(s==null?'':s);var n=Math.max(3,Math.floor(maxW/(size*0.6)));return s.length>n?s.slice(0,n-1)+'…':s}
+// frame + bottom information strip; returns {s, area:{x,y,w,h}}
+function roolFrame(fmt,info){
+  var A3=fmt==='A3',W=A3?420:210,H=A3?297:210*297/210,M=5,X0=M,X1=W-M,Y0=M,Y1=H-M,ST=A3?21:30,YS=Y1-ST;
+  var fam=info.fam||ROOL.fam,ink='#000',dim='#737373',dim2='#9e9e9e',s='';
+  var T=function(x,y,size,v,o){o=o||{};return '<text x="'+(+x).toFixed(2)+'" y="'+(+y).toFixed(2)+'" font-size="'+size.toFixed(2)+'" font-family="'+fam+'"'+(o.b?' font-weight="bold"':'')+(o.a?' text-anchor="'+o.a+'"':'')+' fill="'+(o.c||ink)+'">'+esc(String(v))+'</text>'};
+  var L=function(x1,y1,x2,y2,w,c){return '<line x1="'+x1.toFixed(2)+'" y1="'+y1.toFixed(2)+'" x2="'+x2.toFixed(2)+'" y2="'+y2.toFixed(2)+'" stroke="'+(c||ink)+'" stroke-width="'+w+'"/>'};
+  var pt=function(p){return p*0.3528};
+  s+='<rect x="'+X0+'" y="'+Y0+'" width="'+(X1-X0)+'" height="'+(Y1-Y0)+'" fill="none" stroke="'+ink+'" stroke-width="0.42"/>';
+  s+=L(X0,YS,X1,YS,0.35);
+  [[X0+4,Y0+4,1,1],[X1-4,Y0+4,-1,1],[X0+4,YS-4,1,-1],[X1-4,YS-4,-1,-1]].forEach(function(c){s+=L(c[0],c[1],c[0]+c[2]*4,c[1],0.1,dim2)+L(c[0],c[1],c[0],c[1]+c[3]*4,0.1,dim2)});
+  var P=3,contact='Prishtina, Kosovo  |  theroolstudio.com  |  +383 44 799 182';
+  var grid=[['Client',info.client||'—'],['Location',info.location||'—'],['Area',info.area||'—'],['Year',info.year||''],['Drawn by',info.drawn||''],['Approved by',info.approved||'']];
+  if(A3){
+    var xs=[X0],ws=[100,90,130,90];ws.forEach(function(w){xs.push(xs[xs.length-1]+w)});
+    for(var i=1;i<xs.length-1;i++)s+=L(xs[i],YS,xs[i],Y1,0.18);
+    s+=T(xs[0]+P,YS+6.5,pt(11),'[ROOL STUDIO]',{b:1})+T(xs[0]+P,YS+10,pt(6),'ARCHITECTURE & DESIGN',{c:dim})+T(xs[0]+P,Y1-5.6,pt(6),contact)+T(xs[0]+P,Y1-2.2,pt(6),'© '+new Date().getFullYear()+' ROOL STUDIO — All rights reserved',{c:dim});
+    s+=T(xs[1]+P,YS+4.5,pt(5.5),'PROJECT',{c:dim})+T(xs[1]+P,YS+9.5,pt(10),roolFit(info.project||'[PROJECT TITLE]',pt(10),84),{b:1})+T(xs[1]+P,YS+13.5,pt(6.5),roolFit(info.location||'',pt(6.5),84),{c:dim});
+    s+=T(xs[2]+P,YS+4.5,pt(5.5),'DRAWING INFORMATION',{c:dim});
+    grid.forEach(function(g,k){var col=Math.floor(k/3),row=k%3,bx=xs[2]+P+col*64,y=YS+8.8+row*3.6;s+=T(bx,y,pt(5.5),g[0])+T(bx+19,y,pt(5.5),roolFit(g[1],pt(5.5),42),{c:dim})});
+    s+=T(xs[3]+P,YS+4.5,pt(5.5),'DRAWING TITLE',{c:dim})+T(xs[3]+P,YS+9.5,pt(9),roolFit(info.title||'',pt(9),84),{b:1});
+    s+=T(xs[3]+P,YS+14,pt(5.5),'SCALE @ A3',{c:dim})+T(xs[3]+P,YS+18.2,pt(7),info.scale||'');
+    s+=T(xs[4]-P,Y1-2.6,pt(16),info.sheet||'',{b:1,a:'end'});
+  }else{
+    var ys=[YS,YS+15,Y1],xa=[X0],wa=[48,90,62];wa.forEach(function(w){xa.push(xa[xa.length-1]+w)});
+    s+=L(X0,ys[1],X1,ys[1],0.14);for(var j=1;j<xa.length-1;j++)s+=L(xa[j],YS,xa[j],Y1,0.18);
+    var t1=ys[0],t2=ys[1];
+    s+=T(xa[0]+P,t1+7,pt(11),'[ROOL STUDIO]',{b:1})+T(xa[0]+P,t1+11,pt(5.5),'ARCHITECTURE & DESIGN',{c:dim});
+    s+=T(xa[1]+P,t1+4.5,pt(5.5),'PROJECT',{c:dim})+T(xa[1]+P,t1+9.5,pt(10),roolFit(info.project||'[PROJECT TITLE]',pt(10),84),{b:1})+T(xa[1]+P,t1+13,pt(6.5),roolFit(info.location||'',pt(6.5),84),{c:dim});
+    s+=T(xa[2]+P,t1+4.5,pt(5.5),'DRAWING TITLE',{c:dim})+T(xa[2]+P,t1+9.5,pt(9),roolFit(info.title||'',pt(9),56),{b:1});
+    s+=T(xa[0]+P,t2+5,pt(6),'Prishtina, Kosovo')+T(xa[0]+P,t2+8.5,pt(6),'theroolstudio.com')+T(xa[0]+P,t2+12,pt(6),'+383 44 799 182');
+    s+=T(xa[1]+P,t2+4.2,pt(5.5),'DRAWING INFORMATION',{c:dim});
+    grid.forEach(function(g,k){var col=Math.floor(k/3),row=k%3,bx=xa[1]+P+col*44,y=t2+7.6+row*3.2;s+=T(bx,y,pt(5.5),g[0])+T(bx+15,y,pt(5.5),roolFit(g[1],pt(5.5),27),{c:dim})});
+    s+=T(xa[2]+P,t2+4.2,pt(5.5),'SCALE @ A4',{c:dim})+T(xa[2]+P,t2+9.5,pt(7),info.scale||'—');
+    s+=T(xa[2]+P,Y1-3,pt(5.5),'SHEET',{c:dim})+T(xa[3]-P,Y1-3,pt(16),info.sheet||'',{b:1,a:'end'});
+  }
+  s+=T(X0+4,YS-2.2,pt(5),'DISCLAIMER: All dimensions must be verified on-site and approved before production. Do not scale drawings.',{c:dim});
+  return {s:s,W:W,H:H,area:{x:X0+5,y:Y0+5,w:X1-X0-10,h:YS-Y0-10}};
+}
+function roolInfo(m,extra){var S=ensureSheetInfo(m),a=roolArea(m);return Object.assign({project:m.name||'',client:S.client,location:S.location,year:S.year,drawn:S.drawn,approved:S.approved,area:a?Math.round(a).toLocaleString('en')+' m²':'—'},extra||{})}
+// loads Chivo Mono into a jsPDF document when the font files are reachable; falls back to Helvetica
+
+// svg2pdf measures custom fonts too narrow; Chivo Mono is 0.6 em per character, so place end / middle anchored text ourselves
+function roolMonoAnchors(svg){if(ROOL.fam!=='ChivoMono')return svg;
+  return svg.replace(/<text([^>]*)>([^<]*)<\/text>/g,function(all,attrs,txt){
+    var am=attrs.match(/text-anchor="(end|middle)"/);if(!am)return all;var xm=attrs.match(/ x="([-\d.]+)"/),fm=attrs.match(/font-size="([\d.]+)"/);if(!xm||!fm)return all;
+    if(!/ChivoMono/.test(attrs)&&!/font-family/.test(attrs))return all;
+    var n=txt.replace(/&(amp|lt|gt|quot|#39);/g,'x').length,w=n*0.6*(+fm[1]),x=+xm[1]-(am[1]==='end'?w:w/2);
+    return '<text'+attrs.replace(/ text-anchor="(end|middle)"/,'').replace(/ x="[-\d.]+"/,' x="'+x.toFixed(2)+'"')+'>'+txt+'</text>'})}
+async function roolFonts(doc){
+  if(ROOL.b64===false){ROOL.fam='helvetica';return 'helvetica'}
+  try{
+    if(!ROOL.b64){var get=async function(u){var r=await fetch(u);if(!r.ok)throw 0;var b=new Uint8Array(await r.arrayBuffer()),s='';for(var i=0;i<b.length;i+=0x8000)s+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(s)};
+      ROOL.b64={r:await get('fonts/ChivoMono-Regular.ttf'),b:await get('fonts/ChivoMono-Bold.ttf')}}
+    doc.addFileToVFS('ChivoMono-Regular.ttf',ROOL.b64.r);doc.addFont('ChivoMono-Regular.ttf','ChivoMono','normal');
+    doc.addFileToVFS('ChivoMono-Bold.ttf',ROOL.b64.b);doc.addFont('ChivoMono-Bold.ttf','ChivoMono','bold');
+    ROOL.fam='ChivoMono';return 'ChivoMono';
+  }catch(e){ROOL.b64=false;ROOL.fam='helvetica';return 'helvetica'}
+}
+
 /* ================= Check step: feasibility, auto-search, pricing, cash flow, neighbours, carbon, report ================= */
 var CK={R:null,snapped:false,sets:null,t:null,search:null};
 var CKPAL={plot:'#dcdcd7',f1:'#fbfbf9',f2:'#c4c4be',f3:'#e6e6e1',acc:'#ffe600',ink:'#161616',mut:'#77776f',nb1:'#e9e7e1',nb2:'#cfccc4',nbt:'#d8d5ce',red:'#c0261a'};
@@ -5049,10 +5109,13 @@ function ckSetsStore(){LS.set('fps-rulesets',JSON.stringify(CK.sets));if(CAP.db)
 function ckSetsUI(){var s=ckSetsLoad(),e=$('#ckSet');if(!e)return;e.innerHTML='<option value="">'+(s.length?'Apply a saved rule set…':'No saved rule sets yet')+'</option>'+s.map(function(x,i){return '<option value="'+i+'">'+esc(x.name)+'</option>'}).join('');$('#ckSetDel').disabled=true}
 
 /* ---------- PDF: client one-pager and report pack ---------- */
-function ckT(x,y,s,v,ex){return '<text x="'+x+'" y="'+y+'" font-size="'+s+'" font-family="helvetica" '+(ex||'')+'>'+esc(String(v).replace(/²/g,'2').replace(/₂/g,'2'))+'</text>'}
-function ckPage(body){return '<svg xmlns="http://www.w3.org/2000/svg" width="210mm" height="297mm" viewBox="0 0 210 297"><rect width="210" height="297" fill="#fff"/>'+body+'</svg>'}
-function ckHead(title,sub){var d=new Date();return ckT(15,22,9,title,'font-weight="bold"')+ckT(15,29,4,(sub||'Site feasibility')+' · '+d.getDate()+'.'+(d.getMonth()+1)+'.'+d.getFullYear(),'fill="'+CKPAL.mut+'"')+'<line x1="15" y1="34" x2="195" y2="34" stroke="'+CKPAL.ink+'" stroke-width="0.4"/>'}
-function ckFoot(p){return ckT(15,286,2.8,'Early estimate for discussion only. Limits must be checked against the local regulatory plan and building rules.','fill="'+CKPAL.mut+'"')+(p?ckT(195,286,2.8,p,'text-anchor="end" fill="'+CKPAL.mut+'"'):'')}
+function ckT(x,y,s,v,ex){return '<text x="'+x+'" y="'+y+'" font-size="'+s+'" font-family="'+ROOL.fam+'" '+(ex||'')+'>'+esc(String(v).replace(/²/g,'2').replace(/₂/g,'2'))+'</text>'}
+function ckPage(body,title,sheet){var fr=roolFrame('A4',roolInfo(M,{title:title||'Site feasibility',sheet:sheet||'',scale:'—'})),a=fr.area,id='ckc'+Math.random().toString(36).slice(2,7);
+  body=body.replace(/font-family="helvetica"/g,'font-family="'+ROOL.fam+'"');
+  if(ROOL.fam==='ChivoMono')body=body.replace(/font-size="([\d.]+)"/g,function(_,v){return 'font-size="'+(v*0.82).toFixed(2)+'"'});
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="210mm" height="297mm" viewBox="0 0 210 297"><rect width="210" height="297" fill="#fff"/><defs><clipPath id="'+id+'"><rect x="'+a.x+'" y="'+a.y+'" width="'+a.w+'" height="'+(a.h-4)+'"/></clipPath></defs><g clip-path="url(#'+id+')"><g transform="translate(0,-26)">'+body+'</g></g>'+fr.s+'</svg>'}
+function ckHead(title,sub){return '';var d=new Date();return ckT(15,22,9,title,'font-weight="bold"')+ckT(15,29,4,(sub||'Site feasibility')+' · '+d.getDate()+'.'+(d.getMonth()+1)+'.'+d.getFullYear(),'fill="'+CKPAL.mut+'"')+'<line x1="15" y1="34" x2="195" y2="34" stroke="'+CKPAL.ink+'" stroke-width="0.4"/>'}
+function ckFoot(p){return '';return ckT(15,286,2.8,'Early estimate for discussion only. Limits must be checked against the local regulatory plan and building rules.','fill="'+CKPAL.mut+'"')+(p?ckT(195,286,2.8,p,'text-anchor="end" fill="'+CKPAL.mut+'"'):'')}
 function ckTable(x,y,widths,rows,fs,head){var t='',yy=y;rows.forEach(function(r,ri){var xx=x;r.forEach(function(c,ci){var right=ci>0;t+=ckT(right?xx+widths[ci]:xx,yy,fs,c,(right?'text-anchor="end" ':'')+(ri===0&&head?'font-weight="bold"':(ci===0?'fill="'+CKPAL.mut+'"':'')));xx+=widths[ci]});
   var tw=widths.reduce(function(a,b){return a+b},0);t+='<line x1="'+x+'" y1="'+(yy+fs*0.6)+'" x2="'+(x+tw)+'" y2="'+(yy+fs*0.6)+'" stroke="'+(ri===0&&head?CKPAL.ink:'#d6d6d0')+'" stroke-width="'+(ri===0&&head?0.3:0.2)+'"/>';yy+=fs*2.05});return {s:t,y:yy}}
 function ckSheetSVG(R){
@@ -5066,7 +5129,7 @@ function ckSheetSVG(R){
     ['Units',R.U+(R.useReal?' (from layouts)':' (estimate)')],['Sales',ckMon(R.revenue)],['Build, basement, fees',ckMon(R.build+R.soft)],['Land',ckMon(R.land)],['Interest',ckMon(R.cf.fin)],['Profit',ckMon(R.profit)+' · '+(R.margin*100).toFixed(1)+'%'],['Carbon · energy',ckFmt(R.co2)+' t · class '+R.ecls]];
   rows.forEach(function(r,i){var x=i<7?15:108,yy=198+(i%7)*7;t+=ckT(x,yy,3.4,r[0],'fill="'+P.mut+'"')+ckT(x+87,yy,3.4,r[1],'text-anchor="end"')+'<line x1="'+x+'" y1="'+(yy+2)+'" x2="'+(x+87)+'" y2="'+(yy+2)+'" stroke="#d6d6d0" stroke-width="0.2"/>'});
   t+=ckT(15,262,3,'Assumptions: '+R.C.eff+'% net/gross, '+R.B.park+' parking per unit, build '+ckMon(R.B.build)+'/m², fees '+R.C.soft+'%, '+R.C.presale+'% sold before completion, loan '+R.C.rate+'%.','fill="'+P.mut+'"');
-  return ckPage(t+ckFoot());
+  return ckPage(t,'Site feasibility','A0.01');
 }
 function ckPackSVGs(R){
   var P=CKPAL,C=R.C,pages=[ckSheetSVG(R)],t,tb;
@@ -5076,8 +5139,8 @@ function ckPackSVGs(R){
   t+=ckT(15,140,3,'Yellow: money in. Grey: money out. Line: running balance. Red dot: peak cash need.','fill="'+P.mut+'"');
   tb=ckTable(15,152,[110,70],[['Item','Value'],['Duration',R.cf.n+' months ('+R.cf.pre+' design and permits, '+R.cf.bld+' building, '+R.cf.sell+' selling)'],['Peak cash need',ckMon(R.cf.peak)],['Own money (equity)',ckMon(R.cf.eq)+' ('+C.eq+'% of cost)'],['Peak loan',ckMon(R.cf.peakDebt)],['Interest at '+C.rate+'% a year',ckMon(R.cf.fin)],['Back in the black',R.cf.be>=0?'month '+R.cf.be:'never'],['Sold before completion',C.presale+'%']],3.4,true);t+=tb.s;
   var q=[['Quarter','Money out','Money in','Balance at end']];for(var i=0;i<R.cf.n;i+=3){var o=0,n=0;for(var j=i;j<Math.min(i+3,R.cf.n);j++){o+=R.cf.out[j];n+=R.cf.inn[j]}q.push(['Q'+(i/3+1)+' (months '+i+'–'+Math.min(i+2,R.cf.n-1)+')',ckMon(o),ckMon(n),ckMon(R.cf.cum[Math.min(i+2,R.cf.n-1)])])}
-  tb=ckTable(15,tb.y+6,[60,40,40,40],q.slice(0,18),3.2,true);t+=tb.s;
-  pages.push(ckPage(t+ckFoot('2')));
+  var qn=Math.max(2,Math.floor((280-(tb.y+6))/(3.2*2.05)));if(q.length>qn){var last=q[q.length-1];q=q.slice(0,qn-1).concat([['… to month '+(R.cf.n-1),'','',last[3]]])}tb=ckTable(15,tb.y+6,[60,40,40,40],q,3.2,true);t+=tb.s;
+  pages.push(ckPage(t,'Cash flow','A0.02'));
   // 3: units, areas, money
   t=ckHead('Units, areas and money',M.name||'Site feasibility');
   var u=[['Type','Units','Size','Price /m²','Sales']];Object.keys(UCAT).forEach(function(k){var n=R.byType[k]||0;if(n)u.push([UCAT[k],R.useReal?String(n):n.toFixed(1),C.sz[k]+' m²',ckMon(C.pr[k]),ckMon(n*C.sz[k]*C.pr[k])])});u.push(['Total',String(R.U),'','',ckMon(R.revRes)]);
@@ -5087,7 +5150,7 @@ function ckPackSVGs(R){
   tb=ckTable(15,tb.y+8,[140,40],a,3.4,true);t+=tb.s;
   var mo=[['Money',''],['Sales: flats',ckMon(R.revRes)],['Sales: commercial',ckMon(R.revC)],['Sales: parking',ckMon(R.revP)],['Build',ckMon(R.G*R.B.build)],['Basement',ckMon(R.basG*C.cb)],['Fees and permits',ckMon(R.soft)],['Land',ckMon(R.land)],['Interest',ckMon(R.cf.fin)],['Profit',ckMon(R.profit)+' ('+(R.margin*100).toFixed(1)+'%)'],['Max land price at '+C.margin+'% margin',ckMon(Math.max(0,R.resid))]];
   tb=ckTable(15,tb.y+8,[140,40],mo,3.4,true);t+=tb.s;
-  pages.push(ckPage(t+ckFoot('3')));
+  pages.push(ckPage(t,'Units, areas and money','A0.03'));
   // 4: options, neighbours, carbon
   t=ckHead('Options, neighbours and carbon',M.name||'Site feasibility');var y=44;
   var O=ensureCheck(M).opts,cols=[{name:'Now',res:ckRes(R)}].concat(O.slice(0,5));
@@ -5096,14 +5159,15 @@ function ckPackSVGs(R){
   if(R.nb&&R.nb.length){var nr=[['Neighbour','Height','Distance','Rule','Shadow 21 Mar','21 Dec']].concat(R.nb.slice(0,12).map(function(n){return [n.name,n.h.toFixed(0)+' m',n.d.toFixed(1)+' m',n.ok?'OK':'needs '+n.need.toFixed(1)+' m',n.mar.toFixed(1)+' h',n.dec.toFixed(1)+' h']}));tb=ckTable(15,y,[50,22,25,30,28,25],nr,3,true);t+=tb.s;y=tb.y+8}
   else{t+=ckT(15,y,3.2,'No neighbouring buildings were entered.','fill="'+P.mut+'"');y+=10}
   tb=ckTable(15,y,[120,60],[['Carbon and energy (rough benchmarks)',''],['Structure',CKSTR[C.struct].l],['Embodied carbon',ckFmt(R.co2)+' t CO2e ('+Math.round(R.co2m)+' kg/m²)'],['Envelope',CKINS[C.ins].l],['Shape factor A/V',R.av.toFixed(2)],['Heating demand, energy class','~'+Math.round(R.q)+' kWh/m²·yr, class '+R.ecls]],3.2,true);t+=tb.s;
-  pages.push(ckPage(t+ckFoot('4')));
+  pages.push(ckPage(t,'Options, neighbours, carbon','A0.04'));
   return pages;
 }
-async function ckPDF(pages){
+async function ckPDF(pagesFn){
   await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
   await loadScript('https://cdn.jsdelivr.net/npm/svg2pdf.js@2.2.3/dist/svg2pdf.umd.min.js');
   var doc=new window.jspdf.jsPDF({orientation:'portrait',unit:'mm',format:'a4'}),holder=$('#pdfwork');
-  for(var i=0;i<pages.length;i++){if(i)doc.addPage('a4','portrait');holder.innerHTML=pages[i];await doc.svg(holder.firstElementChild,{x:0,y:0,width:210,height:297})}
+  await roolFonts(doc);var pages=pagesFn();
+  for(var i=0;i<pages.length;i++){if(i)doc.addPage('a4','portrait');holder.innerHTML=roolMonoAnchors(pages[i]);await doc.svg(holder.firstElementChild,{x:0,y:0,width:210,height:297})}
   holder.innerHTML='';return doc.output('arraybuffer');
 }
 
@@ -5152,7 +5216,7 @@ async function ckPDF(pages){
       var j=sets.findIndex(function(x){return x.name===rec.name});if(j>=0)sets[j]=rec;else sets.push(rec);ckSetsStore();ckSetsUI();$('#ckSetName').value='';toast('Rule set "'+rec.name+'" saved.');return}
     if(b.id==='ckSetDel'){var i2=$('#ckSet').value;if(i2==='')return;var nm=CK.sets[+i2].name;CK.sets.splice(+i2,1);ckSetsStore();ckSetsUI();toast('Deleted "'+nm+'".');return}
     if(b.id==='ckPdf'||b.id==='ckPack'){var pack=b.id==='ckPack';b.disabled=true;toast(pack?'Building report pack…':'Building PDF…');
-      try{var R4=CK.R||ckCalc(M),buf=await ckPDF(pack?ckPackSVGs(R4):[ckSheetSVG(R4)]);await offer(slug()+(pack?'-report-pack.pdf':'-feasibility.pdf'),buf,null)}catch(err){toast('PDF failed.');console.error(err)}b.disabled=false;return}
+      try{var R4=CK.R||ckCalc(M),buf=await ckPDF(function(){return pack?ckPackSVGs(R4):[ckSheetSVG(R4)]});await offer(slug()+(pack?'-report-pack.pdf':'-feasibility.pdf'),buf,null)}catch(err){toast('PDF failed.');console.error(err)}b.disabled=false;return}
   });
   // phone: side panel as a drawer
   $('#panBtn').addEventListener('click',function(){document.body.classList.toggle('panel')});
@@ -5172,6 +5236,8 @@ async function ckPDF(pages){
   apply(start);
   $('#themeBtn').addEventListener('click',function(){var d=!document.body.classList.contains('dark');apply(d);try{localStorage.setItem('fps-theme',d?'dark':'light')}catch(_){}});
 })();
+
+$('#shInfo').addEventListener('input',e=>{const k=e.target.dataset.si;if(!k)return;ensureSheetInfo(M)[k]=e.target.value.slice(0,80);renderSheets();clearTimeout(ROOL.t);ROOL.t=setTimeout(()=>{saveLocal();sync()},500)});
 </script>
 </body>
 </html>
