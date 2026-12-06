@@ -4301,6 +4301,7 @@ function mapModalHTML(){return `<div id="mapModal" class="modal" style="display:
    <button id="mpBld" class="sm">Draw building</button>
    <label style="display:flex;align-items:center;gap:4px">height <input id="mpH" type="number" value="9" min="2" max="300" style="width:56px;flex:0 0 auto"> m</label>
    <button id="mpOsm" class="sm">Load mapped buildings</button>
+   <button id="mpFin" class="sm pri" style="display:none">Finish shape</button>
    <button id="mpUndo" class="sm">Undo point</button>
    <button id="mpClear" class="sm">Clear</button>
    <select id="mpBase" class="sm" style="width:auto"><option value="sat">Satellite</option><option value="osm">Map</option></select>
@@ -4344,18 +4345,20 @@ async function openMap(){
 function mpNoTiles(){if(MP.tileWarn||MP.tileOK)return;MP.tileWarn=1;mpTip('claude.ai does not allow map images inside apps, so the map stays blank here. Paste the corner coordinates, trace a screenshot, or use the offline copy where the map works.');mpCoOpen(true)}
 function setBase(k){const [u,a,z]=MAPS[k];if(MP.base)MP.map.removeLayer(MP.base);MP.base=L.tileLayer(u,{attribution:a,maxNativeZoom:z-1,maxZoom:21}).addTo(MP.map);MP.base.bringToBack();
   MP.base.on('tileload',()=>{MP.tileOK=1});MP.base.on('tileerror',()=>{setTimeout(()=>{if(!MP.tileOK)mpNoTiles()},800)})}
-function mpSetMode(m){MP.mode=m;MP.draft=[];MP.draftLayer.setLatLngs([]);$('#mpPlot').classList.toggle('pri',m==='plot');$('#mpBld').classList.toggle('pri',m==='bld');
+function mpSetMode(m){MP.mode=m;MP.draft=[];MP.draftLayer.setLatLngs([]);mpFinBtn();$('#mpPlot').classList.toggle('pri',m==='plot');$('#mpBld').classList.toggle('pri',m==='bld');
   MP.map.getContainer().style.cursor=m?'crosshair':'';
   mpTip(m==='plot'?'Click the plot corners. Click the first point or double-click to finish. Hold Shift to keep edges square to the last one.':m==='bld'?'Click the corners of a neighbouring building, then close it. It gets the height in the toolbar.':'')}
 function snapOrtho(p,e){const d=MP.draft;if(!e.originalEvent||!e.originalEvent.shiftKey||d.length<2)return p;
   const pr=MP.map.options.crs,A=MP.map.project(d[d.length-2],20),B=MP.map.project(d[d.length-1],20),P=MP.map.project(p,20),ux=B.x-A.x,uy=B.y-A.y,ln=Math.hypot(ux,uy)||1,ex=ux/ln,ey=uy/ln,vx=P.x-B.x,vy=P.y-B.y,a=vx*ex+vy*ey,b=-vx*ey+vy*ex;
   const Q=Math.abs(a)>Math.abs(b)?L.point(B.x+a*ex,B.y+a*ey):L.point(B.x-b*ey,B.y+b*ex);return MP.map.unproject(Q,20)}
+function mpFinBtn(){$('#mpFin').style.display=MP&&MP.mode&&MP.draft.length>=3?'':'none'}
 function mapClick(e){
-  if(!MP.mode)return;let p=snapOrtho(e.latlng,e);
+  if(!MP.mode){if(!MP.plot.length)mpTip('Press <b>Draw plot</b> first, then tap the corners.');return}let p=snapOrtho(e.latlng,e);
   if(MP.draft.length>=3){const f=MP.map.latLngToContainerPoint(MP.draft[0]),c=MP.map.latLngToContainerPoint(p);if(f.distanceTo(c)<12){finishDraft();return}}
-  MP.draft.push(p);MP.draftLayer.setLatLngs(MP.draft);
+  MP.draft.push(p);MP.draftLayer.setLatLngs(MP.draft);mpFinBtn();
+  if(MP.mode==='plot')mpTip(MP.draft.length<3?'Corner '+MP.draft.length+'. Keep tapping corners.':'Corner '+MP.draft.length+'. Tap the first corner, press <b>Finish shape</b>, or press <b>Use this site</b>.');
 }
-function finishDraft(){const d=MP.draft.slice();if(d.length<3){return}
+function finishDraft(){const d=MP.draft.slice().filter((p,i,a)=>!i||p.distanceTo(a[i-1])>0.05);if(d.length<3){return}setTimeout(mpFinBtn,0);
   if(MP.mode==='plot'){MP.plot=d;drawPlot();mpSetMode(null);mpTip(`Plot drawn: ${Math.round(llArea(d))} m². Drag the blue dots to adjust, draw neighbouring buildings, then press <b>Use this site</b>.`)}
   else if(MP.mode==='bld'){addBld(d,clamp(+$('#mpH').value||9,2,300));MP.draft=[];MP.draftLayer.setLatLngs([])}}
 function llProj(ref){const kx=111320*Math.cos(ref.lat*Math.PI/180),ky=110540;return p=>[(p.lng-ref.lng)*kx,-(p.lat-ref.lat)*ky]}
@@ -4388,7 +4391,9 @@ async function mapSearch(){
     if(j[0])MP.map.setView([+j[0].lat,+j[0].lon],18);else mpTip('Place not found. Try “street, city” or paste coordinates.')}
   catch(e){mpTip('Search is blocked here. Paste coordinates, e.g. 42.6629, 21.1655.')}}
 function useMapSite(){
-  if(MP.plot.length<3){mpTip('Draw the plot first.');return}
+  if(MP.mode==='plot'&&MP.draft.length>=3)finishDraft();
+  if(MP.mode==='bld'&&MP.draft.length>=3)finishDraft();
+  if(MP.plot.length<3){mpTip('<b>No plot yet.</b> Press <b>Draw plot</b>, tap each corner, then press <b>Use this site</b>.');toast('Draw the plot first: press Draw plot and tap the corners.');return}
   snap();const ref=MP.plot.reduce((a,p)=>({lat:a.lat+p.lat/MP.plot.length,lng:a.lng+p.lng/MP.plot.length}),{lat:0,lng:0}),pr=llProj(ref);
   const plot=MP.plot.map(pr),b=bboxOf(plot),dx=-b.x0,dy=-b.y0,mv=P=>P.map(q=>[+(q[0]+dx).toFixed(2),+(q[1]+dy).toFixed(2)]);
   M.site.plot=mv(plot);M.site._auto=false;M.site.north=0;
@@ -4408,6 +4413,7 @@ $('#mpUndo').addEventListener('click',()=>{MP.draft.pop();MP.draftLayer.setLatLn
 $('#mpClear').addEventListener('click',()=>{MP.plot=[];drawPlot();MP.blds.forEach(b=>MP.map.removeLayer(b.layer));MP.blds=[];mpSetMode(null)});
 $('#mpBase').addEventListener('change',e=>setBase(e.target.value));
 $('#mpUse').addEventListener('click',useMapSite);
+$('#mpFin').addEventListener('click',()=>{finishDraft();mpFinBtn()});
 $('#mpClose').addEventListener('click',()=>{$('#mapModal').style.display='none'});
 document.addEventListener('keydown',e=>{if($('#mapModal').style.display!=='flex'||!MP)return;e.stopPropagation();if(document.activeElement&&document.activeElement.id==='mpQ')return;if(e.key==='Escape'){if(MP.mode)mpSetMode(null);else $('#mapModal').style.display='none'}
   if(e.key==='Enter'&&MP.draft.length>=3)finishDraft();if(e.key==='Backspace'&&MP.draft.length&&document.activeElement.tagName!=='INPUT'){e.preventDefault();MP.draft.pop();MP.draftLayer.setLatLngs(MP.draft)}},true);
@@ -4503,10 +4509,13 @@ function setMode(md){
   if(UI.unitEdit){toast('Save or cancel the unit you are editing first.');return}
   if((md==='bld')===isBld())return;
   UI.models[isBld()?'bld':'house']=serialize(M);
+  const keepSite=M.site&&M.site.plot&&!M.site._auto?JSON.parse(JSON.stringify(M.site)):null;
   const saved=UI.models[md==='bld'?'bld':'house'];
   if(saved){M=JSON.parse(saved);ensureModelDefaults()}
   else{M=newModel();M.levels=[];resetSite(M);ensureModelDefaults();if(md==='bld'){M.mode='bld';ensureBuilding(M);try{const st=JSON.parse(LS.get('fps-lib')||'[]');const have=new Set(M.lib.map(u=>u.id));st.forEach(u=>{if(!have.has(u.id))M.lib.push(u)})}catch(_){};M.name='Untitled building';M.h.floor=3.1;M.h.ceil=2.75;M.h.slab=0.35}}
   M.mode=md==='bld'?'bld':'house';
+  if(keepSite){['plot','setback','north','ctx','geo','plotLL','ctxLL','zone','_auto'].forEach(k=>{if(keepSite[k]!==undefined)M.site[k]=keepSite[k]});
+    const ib=bboxOf(insetPoly(M.site.plot,M.site.setback)||M.site.plot);M.site.bx=+Math.max(ib.x0,(ib.x0+ib.x1-M.W)/2).toFixed(2);M.site.by=+Math.max(ib.y0,(ib.y0+ib.y1-M.D)/2).toFixed(2);if(typeof SUNC!=='undefined')SUNC.k=null;if(typeof GSC!=='undefined')GSC.k=null;UI.siteVB=null}
   UI.sel=null;UI.vb=null;UI.li=0;UI.draft=null;HIST.length=0;FUT.length=0;
   applyModeUI();syncInputs();render();saveLocal();
   if(md==='bld'&&!M.levels.length){$('#hint').textContent='Set the plate and unit mix, then press Generate building. Or draw a plate outline.'}
