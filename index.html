@@ -147,6 +147,35 @@ main{position:relative;overflow:hidden;background:#fff}
 @media(max-width:860px){.ckCash,.ckCols2{grid-template-columns:1fr!important}}
 @media(max-width:440px){.brand{display:none}}
 @media(max-width:700px){.ckRow,.ckCols{grid-template-columns:1fr}.ckk{grid-template-columns:repeat(2,minmax(0,1fr))}.ckv{font-size:14px}}
+
+/* dark interface */
+body.dark{--ink:#e9e8e3;--mut:#a09f98;--line:#393936;--bg:#141414;--card:#1d1d1c;color-scheme:dark}
+body.dark header,body.dark main,body.dark .card,body.dark .mbox,body.dark .sitepanel,body.dark .ckk>div{background:var(--card)}
+body.dark main{background:#181818}
+body.dark .tabs{background:#262624}body.dark .tabs button.on{background:#3a3a37;color:var(--ink)}
+body.dark textarea,body.dark input[type=number],body.dark input[type=text],body.dark input:not([type]),body.dark select,body.dark .ckin{background:#242423;color:var(--ink);border-color:var(--line)}
+body.dark .ckin input{background:transparent}
+body.dark button{background:#262624;color:var(--ink);border-color:var(--line)}
+body.dark button.pri{background:#e9e8e3;color:#141414;border-color:#e9e8e3}
+body.dark button.ai{background:#2a2540;border-color:#463d6e;color:#cfc4ff}
+body.dark .tools button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+body.dark details>summary{color:#d8d7d2}
+body.dark td,body.dark th,body.dark .ckT td,body.dark .ckT th{border-bottom-color:#2c2c2a}
+body.dark .ck,body.dark .ver{border-bottom-color:#2c2c2a}
+body.dark .hint{background:rgba(29,29,28,.92)}
+body.dark .badge{background:#2c2c2a;color:#ddd}body.dark .badge.err{background:#3a1f1d}
+body.dark #toast{background:#e9e8e3;color:#141414}
+body.dark [style*="background:#fff"]{background:var(--card)!important}
+body.dark #optsPane{background:rgba(20,20,20,.97)!important}
+body.dark #tabs .step::before{background:#33332f;color:#bbb}body.dark #tabs .step.on::before{background:#e9e8e3;color:#141414}
+body.dark .ckReal{background:#232322}body.dark .ckCls span{background:#2a2a28}
+body.dark .ckCmp td.best{background:#4a4216;color:#fff}
+body.dark .note{color:#e0b860}
+/* drawings stay readable: plan, site and sheets are shown as negatives, hues kept */
+body.dark #plan,body.dark #cur,body.dark #site,body.dark #vSec .card,body.dark #vElev .card,body.dark #vSheets .card,body.dark #optsGrid svg{filter:invert(.9) hue-rotate(180deg)}
+body.dark .ckIso,body.dark .ckCash svg{filter:invert(.9) hue-rotate(180deg)}
+body.dark .ckIso{background:#f4f4f1}
+body.dark .leaflet-container{filter:none}
 </style>
 </head>
 <body>
@@ -158,7 +187,7 @@ main{position:relative;overflow:hidden;background:#fff}
     <button data-v="site" class="step">Site</button><button data-v="check" class="step" id="checkTab" style="display:none">Check</button><button data-v="plan" class="step on">Plan</button><button data-v="3d" class="step">3D</button><button data-v="sheets" class="step">Sheets</button><span class="tsep"></span><button data-v="sec">Sections</button><button data-v="elev">Elevations</button><button data-v="feas" id="feasTab" style="display:none">Feasibility</button>
   </div>
   <select id="lvl" style="width:auto"></select>
-  <button id="undo" class="sm" title="Undo (Ctrl+Z)">↶</button><button id="redo" class="sm" title="Redo (Ctrl+Shift+Z)">↷</button>
+  <button id="themeBtn" class="sm" title="Dark / light interface" aria-label="Switch to dark interface">☾</button><button id="undo" class="sm" title="Undo (Ctrl+Z)">↶</button><button id="redo" class="sm" title="Redo (Ctrl+Shift+Z)">↷</button>
   <div class="sp"></div>
   <div class="peers" id="peers"></div>
   <div id="sync">Local</div>
@@ -3472,7 +3501,7 @@ function init3D(){
   R.outputEncoding=THREE.sRGBEncoding;
   el.prepend(R.domElement);
   const cam=new THREE.PerspectiveCamera(40,1,0.1,2000);
-  const scene=new THREE.Scene();scene.background=new THREE.Color(0xeef1f4);
+  const scene=new THREE.Scene();scene.background=new THREE.Color(document.body.classList.contains('dark')?0x1c1d20:0xeef1f4);
   Object.assign(V3,{R,cam,scene,ready:true,orb:{th:-0.75,ph:0.95,r:30,t:new THREE.Vector3()}});
   $('#msg3d').style.display='none';
   const ro=new ResizeObserver(()=>{const w=el.clientWidth,h=el.clientHeight;if(!w||!h)return;R.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();draw3()});ro.observe(el);
@@ -5133,6 +5162,16 @@ async function ckPDF(pages){
   if(isBld()&&!M.levels.length&&UI.view==='plan')setView('check');
 })();
 
+
+/* ---------- dark / light interface ---------- */
+(function(){
+  function apply(d){document.body.classList.toggle('dark',d);var b=$('#themeBtn');b.textContent=d?'☀':'☾';b.setAttribute('aria-label',d?'Switch to light interface':'Switch to dark interface');
+    if(window.V3&&V3.ready&&window.THREE){V3.scene.background=new THREE.Color(d?0x1c1d20:0xeef1f4);draw3()}}
+  var saved=null;try{saved=localStorage.getItem('fps-theme')}catch(_){}
+  var start=saved?saved==='dark':(document.documentElement.dataset.theme==='dark'||(!document.documentElement.dataset.theme&&matchMedia('(prefers-color-scheme: dark)').matches));
+  apply(start);
+  $('#themeBtn').addEventListener('click',function(){var d=!document.body.classList.contains('dark');apply(d);try{localStorage.setItem('fps-theme',d?'dark':'light')}catch(_){}});
+})();
 </script>
 </body>
 </html>
