@@ -115,9 +115,10 @@ main{position:relative;overflow:hidden;background:#fff}
 .ckv{max-width:1240px;margin:0 auto;display:flex;flex-direction:column;gap:14px;font-size:13px}
 .ckk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .ckk>div{background:#fff;padding:10px 12px;min-width:0}.ckk>div.hl{box-shadow:inset 0 -3px 0 #ffe600}
-.ckk span{display:block;color:var(--mut);font-size:12px}.ckk b{display:block;font-size:clamp(20px,2.4vw,28px);font-weight:600;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}.ckk small{color:var(--mut);font-size:11px}
+.ckk span{display:block;color:var(--mut);font-size:12px}.ckk b{display:block;font-size:clamp(18px,1.9vw,25px);font-weight:600;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}.ckk small{color:var(--mut);font-size:11px}
 .ckRow{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:14px;align-items:start}
-.ckIso{padding:6px;background:#f4f4f1;border:0}.ckIso svg{width:100%;height:auto;display:block}
+.ckIso{padding:6px;background:#f4f4f1;border:0}.ckIso svg{width:100%;height:auto;display:block;cursor:grab;touch-action:pan-y}.ckIso svg.drag{cursor:grabbing}
+.ckRotBar{display:flex;align-items:center;gap:6px;padding:2px 4px 4px}.ckRotBar input{flex:1;min-width:60px;accent-color:#161616}.ckRotBar .muted{min-width:34px;text-align:right}
 .ckKey{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11px;color:var(--mut);padding:2px 8px 4px}
 .ckKey i{display:inline-block;width:14px;border-top:2px solid var(--ink);margin-right:5px;vertical-align:3px}.ckKey i.d{border-top-style:dashed}.ckKey i.y{border:0;width:10px;height:10px;background:#ffe600;outline:1px solid #111;vertical-align:-1px}
 .ckSide{display:flex;flex-direction:column;gap:10px}
@@ -141,7 +142,7 @@ main{position:relative;overflow:hidden;background:#fff}
 .ckCols2{grid-template-columns:1fr 1fr!important}
 .ckKey i.g{border:0;width:10px;height:10px;background:#cfccc4;vertical-align:-1px}.ckKey i.g2{border:0;width:10px;height:10px;background:#c4c4be;vertical-align:-1px}.ckKey i.r{border:0;width:8px;height:8px;border-radius:50%;background:#c0261a;vertical-align:0}
 .ckT td.bad{color:var(--err);font-weight:600}.ckT th.n{text-align:right}
-.ckMix td{padding:3px 4px}.ckMix .ckin input{padding:5px 6px}.ckMix th{font-weight:500;color:var(--mut);font-size:11px}
+.ckMix td{padding:3px 4px}.ckMix .ckin i{display:none}.ckMix td:first-child{white-space:nowrap}.ckMix .ckin input{padding:5px 6px}.ckMix th{font-weight:500;color:var(--mut);font-size:11px}
 .ckCls{display:flex;gap:3px;margin:10px 0 8px}.ckCls span{flex:1;text-align:center;padding:4px 0;border-radius:4px;background:#efeee9;color:var(--mut);font-weight:600}.ckCls span.on{background:#ffe600;color:#111;outline:1px solid #111}
 .ckf select{width:100%}
 @media(max-width:860px){.ckCash,.ckCols2{grid-template-columns:1fr!important}}
@@ -4854,7 +4855,7 @@ function ckCalc(m,ov){
   if(useReal)for(k in UCAT)byType[k]=real.mix[k]||0;
   var spaces=Math.ceil(U*(+B.park||0)+(C.pc>0?saleC/C.pc:0));
   var BP=C.bg>0?ckInset(PL,+C.bg):PL.map(function(q){return q.slice()}),bA=BP?Math.abs(ckA(BP)):0;
-  var lev=spaces>0&&bA>0?Math.ceil(spaces*C.ps/bA):0,basG=lev*bA;
+  var lev=spaces>0&&bA>0?Math.ceil(spaces*C.ps/bA):0,basG=Math.min(lev*bA,Math.max(spaces*C.ps,0));
   var revRes=saleN*pA,revC=saleC*(+C.prC||0),revP=spaces*(+C.prP||0),revenue=revRes+revC+revP;
   var build=G*(+B.build||0)+basG*(+C.cb||0),soft=build*(+C.soft||0)/100,land=+C.land||0;
   var FP=EV&&E>0&&fp>0?ckScl(EV,Math.sqrt(fp/E)):null,TP=FP&&top>0?ckScl(FP,Math.sqrt(top/fp)):null,dFull=full;
@@ -4867,7 +4868,7 @@ function ckCalc(m,ov){
   R.cost=build+soft+land+R.cf.fin;R.profit=revenue-R.cost;R.margin=revenue?R.profit/revenue:0;
   R.resid=revenue*(1-(+C.margin||0)/100)-build-soft-R.cf.fin;
   // carbon + energy (rough benchmarks)
-  var f=(CKSTR[struct]||CKSTR.concrete).kg;R.co2=(G*f+basG*650)/1000;R.co2m=G?R.co2*1000/G:0;
+  var f=(CKSTR[struct]||CKSTR.concrete).kg;R.co2=(G*f+basG*650)/1000;R.co2m=(G+basG)?R.co2*1000/(G+basG):0;
   if(FP){var a=Math.abs(ckA(FP)),walls=ckPerim(FP)*dFull*fh+(TP?ckPerim(TP)*fh:0),roof=a,ground=a,vol=a*dFull*fh+(TP?Math.abs(ckA(TP))*fh:0);
     R.av=vol?(walls+roof+ground)/vol:0;R.q=(CKINS[C.ins]||CKINS.good).q*(0.55+R.av)/0.95;R.ecls=R.q<50?'A':R.q<75?'B':R.q<100?'C':R.q<150?'D':R.q<200?'E':R.q<250?'F':'G'}else{R.av=0;R.q=0;R.ecls='–'}
   if(!ov.light)R.nb=ckNeighbours(m,R);
@@ -4918,17 +4919,19 @@ function ckSearch(){
 /* ---------- drawings (plain colours so they also work in the PDF) ---------- */
 function ckFit(pts,w,h,pad){var x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;pts.forEach(function(p){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1])});
   var k=Math.min((w-2*pad)/Math.max(x1-x0,1e-6),(h-2*pad)/Math.max(y1-y0,1e-6)),ox=(w-(x1-x0)*k)/2-x0*k,oy=(h-(y1-y0)*k)/2-y0*k;return function(p){return [+(p[0]*k+ox).toFixed(2),+(p[1]*k+oy).toFixed(2)]}}
-function ckIso(R,w,h,sw,nb){
+function ckRot(R,deg){var c=ckCen(R.PL),a=(deg||0)*Math.PI/180,co=Math.cos(a),si=Math.sin(a);return function(Q){return Q?Q.map(function(p){var x=p[0]-c[0],y=p[1]-c[1];return [c[0]+x*co-y*si,c[1]+x*si+y*co]}):Q}}
+function ckIso(R0,w,h,sw,nb){
+  var rf=ckRot(R0,(R0.C&&R0.C.rot)||0),R=Object.assign({},R0,{PL:rf(R0.PL),EV:rf(R0.EV),FP:rf(R0.FP),TP:rf(R0.TP),BP:rf(R0.BP)});
   var P=CKPAL,fh=R.fh,PJ=function(x,y,z){return [(x-y)*0.866,(x+y)*0.5-z]},zt=R.dFull*fh,bz=-R.lev*3,all=[];
-  var near=(nb&&M.site.ctx||[]).filter(function(c){var Q=ckNbPoly(c);return R.FP&&ckPolyD(R.FP,Q)<60});
+  var near=(nb&&M.site.ctx||[]).filter(function(c){var Q=ckNbPoly(c);return R0.FP&&ckPolyD(R0.FP,Q)<60}).map(function(c){return {h:c.h,Q:rf(ckNbPoly(c))}});
   R.PL.forEach(function(q){all.push(PJ(q[0],q[1],0));all.push(PJ(q[0],q[1],bz))});
   if(R.FP)R.FP.forEach(function(q){all.push(PJ(q[0],q[1],zt+(R.TP?fh:0)))});
-  near.forEach(function(c){ckNbPoly(c).forEach(function(q){all.push(PJ(q[0],q[1],0));all.push(PJ(q[0],q[1],+c.h||0))})});
+  near.forEach(function(c){c.Q.forEach(function(q){all.push(PJ(q[0],q[1],0));all.push(PJ(q[0],q[1],+c.h||0))})});
   var T=ckFit(all,w,h,Math.min(w,h)*0.06),pt=function(x,y,z){return T(PJ(x,y,z))},poly=function(Q,z){return Q.map(function(q){return pt(q[0],q[1],z).join(',')}).join(' ')};
   sw=sw||1;var g='';
   if(R.lev&&R.BP){for(var i=1;i<=R.lev;i++)g+='<polygon points="'+poly(R.BP,-i*3)+'" fill="none" stroke="'+P.ink+'" stroke-opacity="0.35" stroke-dasharray="'+4*sw+' '+3*sw+'" stroke-width="'+sw+'"/>';
     R.BP.forEach(function(q){var a=pt(q[0],q[1],0),b=pt(q[0],q[1],bz);g+='<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'" stroke="'+P.ink+'" stroke-opacity="0.35" stroke-dasharray="'+4*sw+' '+3*sw+'" stroke-width="'+sw+'"/>'})}
-  near.forEach(function(c){g+='<polygon points="'+poly(ckNbPoly(c),0)+'" fill="'+P.nb2+'" stroke="none"/>'});
+  near.forEach(function(c){g+='<polygon points="'+poly(c.Q,0)+'" fill="'+P.nb2+'" stroke="none"/>'});
   g+='<polygon points="'+poly(R.PL,0)+'" fill="'+P.plot+'" stroke="'+P.ink+'" stroke-width="'+1.6*sw+'"/>';
   if(R.EV)g+='<polygon points="'+poly(R.EV,0)+'" fill="none" stroke="'+P.ink+'" stroke-dasharray="'+5*sw+' '+4*sw+'" stroke-width="'+sw+'"/>';
   function prism(Q,z0,z1,top,c1,c2,lines,st){var N=Q.length,F=[],s='';
@@ -4937,9 +4940,12 @@ function ckIso(R,w,h,sw,nb){
     F.forEach(function(f){s+='<polygon points="'+[pt(f.a[0],f.a[1],z0),pt(f.b[0],f.b[1],z0),pt(f.b[0],f.b[1],z1),pt(f.a[0],f.a[1],z1)].map(function(p){return p.join(',')}).join(' ')+'" fill="'+f.f+'" stroke="'+st+'" stroke-width="'+1.2*sw+'"/>';
       if(lines)for(var z=z0+fh;z<z1-0.01;z+=fh){var u=pt(f.a[0],f.a[1],z),v=pt(f.b[0],f.b[1],z);s+='<line x1="'+u[0]+'" y1="'+u[1]+'" x2="'+v[0]+'" y2="'+v[1]+'" stroke="'+P.ink+'" stroke-opacity="0.4" stroke-width="'+0.8*sw+'"/>'}});
     return s+'<polygon points="'+poly(Q,z1)+'" fill="'+top+'" stroke="'+st+'" stroke-width="'+1.2*sw+'"/>'}
-  var items=near.map(function(c){var Q=ckNbPoly(c),cc=ckCen(Q);return {d:cc[0]+cc[1],z:0,s:prism(Q,0,+c.h||0,P.nbt,P.nb1,P.nb2,false,'#8f8c85')}});
+  var items=near.map(function(c){var Q=c.Q,cc=ckCen(Q);return {d:cc[0]+cc[1],z:0,s:prism(Q,0,+c.h||0,P.nbt,P.nb1,P.nb2,false,'#8f8c85')}});
   if(R.FP&&R.dFull>0){var cc=ckCen(R.FP);items.push({d:cc[0]+cc[1],z:0,s:prism(R.FP,0,zt,P.f3,P.f1,P.f2,true,P.ink)+(R.TP?prism(R.TP,zt,zt+fh,P.acc,P.f1,P.f2,true,P.ink):'')})}
   items.sort(function(a,b){return a.d-b.d});items.forEach(function(it){g+=it.s});
+  var fe=-1,best=-2;R0.PL.forEach(function(q,i){var o=ckNorm(R0.PL,i);if(o[1]>best){best=o[1];fe=i}});
+  if(fe>=0){var A=R.PL[fe],B=R.PL[(fe+1)%R.PL.length],on=ckNorm(R.PL,fe),sp=pt((A[0]+B[0])/2+on[0]*3,(A[1]+B[1])/2+on[1]*3,0);
+    g+='<text x="'+sp[0]+'" y="'+sp[1]+'" font-size="'+(11*sw)+'" font-family="helvetica" text-anchor="middle" fill="'+P.mut+'">Street</text>'}
   return g;
 }
 function ckPlan(R,w,h,sw,fs){
@@ -5004,7 +5010,7 @@ function ckShell(){
   var F=ckFields(),cin=function(id,u){return '<div class="ckin"><input id="ck_'+id+'" type="number" inputmode="decimal" step="any"><i>'+u+'</i></div>'};
   return '<div class="ckv">'+
    '<div class="ckk" id="ckK"></div>'+
-   '<div class="ckRow"><div class="card ckIso"><svg id="ckIso" viewBox="0 0 640 400" role="img" aria-label="Massing on the plot with neighbouring buildings"></svg><div class="ckKey"><span><i></i>Plot</span><span><i class="d"></i>Setback line</span><span><i class="d" style="opacity:.45"></i>Basement</span><span><i class="y"></i>Partial top floor</span><span><i class="g"></i>Neighbours</span></div></div>'+
+   '<div class="ckRow"><div class="card ckIso"><div class="ckRotBar"><button class="sm" data-rot="-45" title="Rotate left 45°" aria-label="Rotate left 45 degrees">⟲</button><input id="ckRot" type="range" min="0" max="359" step="1" aria-label="View angle"><button class="sm" data-rot="45" title="Rotate right 45°" aria-label="Rotate right 45 degrees">⟳</button><span class="muted" id="ckRotV"></span><button class="sm" data-rot="0" title="Back to the street view">Reset</button></div><svg id="ckIso" viewBox="0 0 640 400" role="img" aria-label="Massing on the plot with neighbouring buildings. Drag sideways to rotate."></svg><div class="ckKey"><span><i></i>Plot</span><span><i class="d"></i>Setback line</span><span><i class="d" style="opacity:.45"></i>Basement</span><span><i class="y"></i>Partial top floor</span><span><i class="g"></i>Neighbours</span></div></div>'+
    '<div class="ckSide"><div class="cklim" id="ckLim"></div><div class="ckw" id="ckWarn"></div><div class="ckReal" id="ckReal"></div>'+
    '<div class="ckBtns"><button class="pri" id="ckGen">Generate layouts</button><button id="ckFind">Find best options</button><button id="ckSave">Save as option</button><button id="ckSite">Edit plot</button><button id="ckPdf">Client PDF</button><button id="ckPack">Report pack</button></div>'+
    '<div class="muted" id="ckPlotInfo"></div></div></div>'+
@@ -5012,7 +5018,7 @@ function ckShell(){
    '<div class="ckCols" id="ckIn">'+
     '<div class="card"><div class="ckh"><b>Zoning</b></div><div class="ckrs"><select id="ckSet" aria-label="Saved rule sets"></select><button class="sm" id="ckSetDel" title="Delete this rule set">Delete</button></div><div class="ckrs"><input id="ckSetName" type="text" placeholder="Name, e.g. Prishtina zone B"><button class="sm" id="ckSetSave">Save rules</button></div>'+ckInputs(F.zone)+'<div class="muted">0 means no limit. Setbacks: the bottom edge on the site plan is the street.</div></div>'+
     '<div class="card"><div class="ckh"><b>Design</b></div>'+ckInputs(F.design)+'<label class="chk" style="margin-top:8px"><input type="checkbox" id="ck_gf"> Commercial ground floor</label>'+
-      '<div class="ckh" style="margin-top:12px"><b>Unit mix and prices</b></div><div class="ckScroll"><table class="ckT ckMix"><tr><th>Type</th><th>Share</th><th>Size (net)</th><th>Sale price</th></tr>'+
+      '<div class="ckh" style="margin-top:12px"><b>Unit mix and prices</b></div><div class="ckScroll"><table class="ckT ckMix"><tr><th>Type</th><th>Share %</th><th>Size m²</th><th>Price €/m²</th></tr>'+
       Object.keys(UCAT).map(function(k){return '<tr><td>'+UCAT[k]+'</td><td>'+cin('mx_'+k,'%')+'</td><td>'+cin('sz_'+k,'m²')+'</td><td>'+cin('pr_'+k,'€/m²')+'</td></tr>'}).join('')+'</table></div>'+
       '<div class="ckrs" style="grid-template-columns:repeat(3,1fr);margin-top:8px">'+Object.keys(CKMIX).map(function(k){return '<button class="sm" data-mixp="'+k+'">'+CKMIX[k].name+'</button>'}).join('')+'</div></div>'+
     '<div class="card"><div class="ckh"><b>Money</b></div>'+ckInputs(F.money)+'<div class="muted">Parking space price 0 means parking is included in the flat price. Max land price is what you could pay and still reach the target margin.</div></div>'+
@@ -5045,7 +5051,7 @@ function ckOut(){
     k('Units',R.U,R.useReal?'from layouts · estimate '+R.units:'estimate',R.useReal)+k('Parking',R.spaces,R.lev?R.lev+' basement level'+(R.lev>1?'s':''):'no basement')+
     k('Profit',ckMon(R.profit),(R.margin*100).toFixed(1)+'% of sales, after interest')+k('Peak cash need',ckMon(R.cf.peak),'month '+R.cf.cum.indexOf(Math.min.apply(null,R.cf.cum))+' of '+R.cf.n)+
     k('Max land price',ckMon(Math.max(0,R.resid)),'at '+C.margin+'% margin')+k('Carbon · energy','Class '+R.ecls,Math.round(R.co2m)+' kg CO₂e/m² · ~'+Math.round(R.q)+' kWh/m²·yr');
-  $('#ckIso').innerHTML=ckIso(R,640,400,1,true);
+  ckIsoDraw();
   $('#ckLim').innerHTML='<mark>'+esc(R.lim[0])+'</mark><span>'+esc(R.lim[1])+'.</span>';
   var w=[];if(!R.EV)w.push('Setbacks leave no buildable area, or the plot outline crosses itself.');
   if(R.fp>0&&isFinite(R.gfaMax)&&R.gfaMax<R.fp)w.push('FAR is below one full floor of footprint.');
@@ -5077,6 +5083,8 @@ function ckOut(){
    hd('Money')+row('Sales: flats',ckMon(R.revRes),'avg '+ckMon(R.pAvg)+'/m² net')+(R.revC?row('Sales: commercial',ckMon(R.revC),''):'')+(R.revP?row('Sales: parking',ckMon(R.revP),R.spaces+' × '+ckMon(C.prP)):'')+row('Build',ckMon(R.G*R.B.build),ckFmt(R.G)+' m² × '+ckMon(R.B.build))+row('Basement',ckMon(R.basG*C.cb),ckFmt(R.basG)+' m² × '+ckMon(C.cb))+row('Fees and permits',ckMon(R.soft),C.soft+'% of build')+row('Land',ckMon(R.land),'')+row('Interest',ckMon(R.cf.fin),'from the cash flow')+row('<b>Profit</b>','<b>'+ckMon(R.profit)+'</b>',(R.margin*100).toFixed(1)+'% of sales')+row('Max land price',ckMon(Math.max(0,R.resid)),'for a '+C.margin+'% margin');
   ckOptsUI(R);ckSearchUI();
 }
+function ckIsoDraw(){var C=ensureCheck(M),r=Math.round(((C.rot||0)%360+360)%360);if(!CK.R)return;$('#ckIso').innerHTML=ckIso(CK.R,640,400,1,true);var e=$('#ckRot');if(e&&document.activeElement!==e)e.value=r;$('#ckRotV').textContent=r+'°'}
+function ckSetRot(deg,save){var C=ensureCheck(M);C.rot=((Math.round(deg)%360)+360)%360;ckIsoDraw();if(save){clearTimeout(CK.rt);CK.rt=setTimeout(function(){saveLocal();sync()},400)}}
 function ckSearchUI(){
   var S=CK.search,card=$('#ckSearchCard');if(!S){card.hidden=true;return}card.hidden=false;
   $('#ckSearchInfo').textContent=S.n+' combinations of floors, footprint and unit mix tried, ranked by profit after interest.';
@@ -5177,10 +5185,15 @@ async function ckPDF(pagesFn){
   var body=$('#ckBody');
   function save(){clearTimeout(CK.t);CK.t=setTimeout(function(){saveLocal();sync()},400)}
   function outSafe(){if($('#ckIn'))ckOut()}
+  body.addEventListener('pointerdown',function(e){var sv=e.target.closest('#ckIso');if(!sv)return;CK.drag={x:e.clientX,r:ensureCheck(M).rot||0};sv.classList.add('drag');try{sv.setPointerCapture(e.pointerId)}catch(_){}});
+  body.addEventListener('pointermove',function(e){if(!CK.drag)return;ckSetRot(CK.drag.r+(e.clientX-CK.drag.x)*0.6,false)});
+  var endD=function(){if(!CK.drag)return;CK.drag=null;var sv=$('#ckIso');if(sv)sv.classList.remove('drag');ckSetRot(ensureCheck(M).rot||0,true)};
+  body.addEventListener('pointerup',endD);body.addEventListener('pointercancel',endD);
   body.addEventListener('focusin',function(e){if(e.target.id&&e.target.id.indexOf('ck_')===0&&!CK.snapped){snap();CK.snapped=true}});
   body.addEventListener('focusout',function(e){if(e.target.id&&e.target.id.indexOf('ck_')===0)CK.snapped=false});
   body.addEventListener('input',function(e){
-    var el=e.target;if(!el.id||el.id.indexOf('ck_')!==0)return;var id=el.id.slice(3),C=ensureCheck(M);
+    var el=e.target;if(el.id==='ckRot'){ckSetRot(+el.value,true);return}
+    if(!el.id||el.id.indexOf('ck_')!==0)return;var id=el.id.slice(3),C=ensureCheck(M);
     if(id==='gf'){ensureBuilding(M).retailFl=el.checked?Math.max(1,ensureBuilding(M).retailFl||0):0}
     else if(id==='struct'||id==='ins'){C[id]=el.value}
     else{var x=ckAllFields().find(function(q){return q.id===id});if(!x)return;var v=parseFloat(String(el.value).replace(',','.'));if(!isFinite(v)||v<0)return;x.s(v);if(x.z)ensureZone(M).on=true}
@@ -5195,6 +5208,7 @@ async function ckPDF(pagesFn){
   });
   body.addEventListener('click',async function(e){
     var b=e.target.closest('button');if(!b)return;var C=ensureCheck(M),B=ensureBuilding(M);
+    if(b.dataset.rot!=null){var d=+b.dataset.rot;ckSetRot(d===0?0:(C.rot||0)+d,true);return}
     if(b.id==='ckGen'){if(!isBld())return;snap();var r=fitToZoning(M);if(!r){toast('Set a plot first.');return}if(r.err){toast(r.err);return}
       if(C.useFl>0)B.floors=Math.min(B.floors,C.useFl);if(C.footK<100&&!M.outline)B.plateW=Math.max(8,Math.floor(B.plateW*C.footK/100*2)/2);
       syncBld();genBld(null);setView('plan');return}
