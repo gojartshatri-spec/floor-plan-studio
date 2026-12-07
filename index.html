@@ -177,6 +177,7 @@ body.dark #plan,body.dark #cur,body.dark #site,body.dark #vSec .card,body.dark #
 body.dark .ckIso,body.dark .ckCash svg{filter:invert(.9) hue-rotate(180deg)}
 body.dark .ckIso{background:#f4f4f1}
 body.dark .leaflet-container{filter:none}
+.piq{border:1px solid var(--line);border-radius:6px;padding:8px;margin-bottom:8px;font-size:11px;line-height:1.45}
 </style>
 </head>
 <body>
@@ -821,7 +822,7 @@ function scorePlan(m,notes){
 }
 function sig(m){return m.levels.map(L=>layout(L.tree,m.W,m.D).leaves.map(l=>l.type[0]+Math.round(l.rect.x*2)+','+Math.round(l.rect.y*2)+','+Math.round(l.rect.w*2)).join('|')).join('/')}
 const PATTERNS={band:'Bands',corridor:'Central corridor',split:'Split bedrooms'};
-function searchLayouts(m,n=8){
+function searchLayouts(m,n=20){
   const p=m.params,pats=p.layout&&p.layout!=='auto'?[p.layout]:Object.keys(PATTERNS);
   const out=[],seen=new Set();
   const flips=m.outline||m.params.flip?[0,1]:[0];
@@ -2094,7 +2095,9 @@ const PACKS={
     links:['access-board.gov/ada/']},
   kosovo:{name:'Kosovo residential (approximate, verify)',v:{bedMin:8,bedDim:2.5,masterMin:12,livingMin:16,kitchenMin:6,bathMin:3.5,hallMin:1.1,doorMin:0.8,glazing:0.125,ceilMin:2.6,corrMin:1.5,travel:25,deadEnd:10,studio:30,b1:45,b2:60,b3:75,accPct:5,turn:false,dual:false},src:{}},
 };
-function packVals(m){const p=m&&m.pack;const base=PACKS[(p&&p.id)||'generic']||PACKS.generic;return Object.assign({},base.v,(p&&p.v)||{})}
+PACKS.eu={name:'European good practice (NDSS sizes + Neufert, verify locally)',v:{bedMin:8,bedDim:2.4,masterMin:12,masterDim:2.75,livingMin:16,kitchenMin:6,bathMin:3.5,hallMin:1.1,doorMin:0.8,glazing:0.125,ceilMin:2.5,corrMin:1.5,travel:30,deadEnd:7.5,studio:37,b1:50,b2:61,b3:74,accPct:10,turn:false,dual:false},
+  src:{bedMin:'Neufert: single bedroom ≈ 8 m² (NDSS floor 7.5 m², 2.15 m wide)',masterMin:'NDSS: double ≥ 11.5 m², one double ≥ 2.75 m wide; Neufert ≈ 12–14 m²',livingMin:'Neufert: living ≈ 16–20 m² for 2–4 people',kitchenMin:'Neufert: separate kitchen ≈ 6–8 m²',bathMin:'Neufert: bathroom with tub ≈ 3.5–5 m²',hallMin:'Neufert / DIN 18040-2: hall 1.1–1.2 m',glazing:'DIN 5034 / Neufert: glazing ≥ 1/8 of floor area',ceilMin:'London Plan D6: 2.5 m (NDSS 2.3 m)',studio:'NDSS 1b1p 37 m²',b1:'NDSS 1b2p 50 m²',b2:'NDSS 2b3p 61 m² (2b4p 70)',b3:'NDSS 3b4p 74 m² (3b5p 86)',deadEnd:'ADB Vol 1: 7.5 m one-direction escape',accPct:'London Plan D7: 10% wheelchair homes'}};
+function packVals(m){const p=m&&m.pack;const base=PACKS[(p&&p.id)||'eu']||PACKS.generic;return Object.assign({},base.v,(p&&p.v)||{})}
 
 /* ---------- unit library ---------- */
 const UCAT={studio:'Studio',b1:'1-bed',b2:'2-bed',b3:'3-bed'};
@@ -2186,7 +2189,7 @@ function wantCounts(lib,mix,len,tot){
   const n=len/Math.max(w,1)*0.98;const want={};for(const k in avgW)want[k]=n*mix[k]/t;return want;
 }
 function typesFor(m,B,depth){
-  const t=m.lib.filter(u=>B.mix[u.cat]>0);if(!depth)return t;
+  const t=m.lib.filter(u=>B.mix[u.cat]>0&&!u.old);if(!depth)return t;
   const r=u=>Math.abs(u.d/depth-1),ok=t.filter(u=>r(u)<=0.15);if(ok.length)return ok;
   const mn=Math.min(...t.map(r));return t.filter(u=>r(u)<=mn+0.05);
 }
@@ -2256,7 +2259,7 @@ function genFloor(m,B,opt,kind){
 }
 function genPoint(m,B,opt,kind,rnd){
   // H-plan: west units | centre (unit, lobby, core, lobby, unit) | east units
-  const W=B.plateW,D=B.plateD,types=m.lib.filter(u=>B.mix[u.cat]>0).sort((a,b)=>a.w-b.w);
+  const W=B.plateW,D=B.plateD,types=m.lib.filter(u=>B.mix[u.cat]>0&&!u.old).sort((a,b)=>a.w-b.w);
   const side=clamp(r05((W-6.2)/2),5,9),cw=W-2*side,coreD=5.6,lobD=1.6,cu=Math.max(0,(D-coreD-2*lobD)/2);
   const want=wantCounts(m.lib,B.mix,4*side+(cu>=4?2*cw:0));
   const pick=(maxW,fv,fh)=>{let best=null,bd=1e9;for(const t of types){if(t.w>maxW*FLEX_HI+0.01)continue;const d=-(want[t.cat]||0)*2+Math.abs(maxW/t.w-1.04)*4+rnd()*0.8;if(d<bd){bd=d;best=t}}
@@ -4673,7 +4676,7 @@ $('#pack').innerHTML=Object.entries(PACKS).map(([k,p])=>`<option value="${k}">${
 function renderPack(){const P=packVals(M),id=(M.pack&&M.pack.id)||'generic',pk=PACKS[id]||PACKS.generic,src=pk.src||{},ov=(M.pack&&M.pack.v)||{};$('#pack').value=id;
   $('#packVals').innerHTML=PKEYS.map(([k,l])=>`<div title="${esc(ov[k]!=null?'Edited by you':src[k]||'Studio default, not from the source documents')}"><label class="l">${l}${ov[k]!=null?' ✎':src[k]?' ✓':''}</label><input type="number" step="${k==='glazing'?0.005:0.05}" data-pk="${k}" value="${P[k]}"></div>`).join('')+
   `<div style="grid-column:1/-1" class="muted">✓ = from the sources (hover for the clause), ✎ = your edit, unmarked = studio default.${pk.links?' Sources: '+pk.links.map(u=>esc(u)).join(' · '):''}</div>`}
-$('#pack').addEventListener('change',e=>{snap();M.pack={id:e.target.value,v:{}};renderPack();changed();toast('Rule pack: '+PACKS[e.target.value].name)});
+$('#pack').addEventListener('change',e=>{snap();M.packSet=1;M.pack={id:e.target.value,v:{}};renderPack();changed();toast('Rule pack: '+PACKS[e.target.value].name)});
 $('#packVals').addEventListener('change',e=>{const k=e.target.dataset.pk;if(!k)return;snap();M.pack=M.pack||{id:'generic',v:{}};M.pack.v[k]=+e.target.value;changed()});
 
 /* ---------- fix issues ---------- */
@@ -5252,6 +5255,191 @@ async function ckPDF(pagesFn){
 })();
 
 $('#shInfo').addEventListener('input',e=>{const k=e.target.dataset.si;if(!k)return;ensureSheetInfo(M)[k]=e.target.value.slice(0,80);renderSheets();clearTimeout(ROOL.t);ROOL.t=setTimeout(()=>{saveLocal();sync()},500)});
+
+/* ================= Plan IQ: European rule pack, design-logic checks, learned critic, smart unit library =================
+   Learned statistics: ResPlan (M. Agour et al., 2025), CC BY 4.0, 16,607 residential plans. Fitted offline; only the
+   summary numbers below are embedded. Sizes and door logic follow European minimums, not the dataset. */
+const CRITIC={src:'ResPlan (Agour et al., CC BY 4.0), 16,607 plans',
+  share:{living1:[-0.789,0.120],bed1:[-1.348,0.190],bath1:[-2.305,0.221],kitchen1:[-1.936,0.247],living2:[-0.976,0.161],bed2:[-0.972,0.136],bath2:[-2.328,0.173],kitchen2:[-2.303,0.237],living3:[-1.066,0.127],bed3:[-0.853,0.108],bath3:[-2.326,0.218],kitchen3:[-2.526,0.218],living4:[-1.118,0.139],bed4:[-0.856,0.122],bath4:[-2.132,0.202],kitchen4:[-2.678,0.265]},
+  hall:{1:[-3.672,0.314],2:[-3.447,0.262],3:[-3.271,0.278],4:[-3.095,0.270]},
+  aspect:{living:[0.335,0.275],bed:[0.194,0.155],bath:[0.460,0.210],kitchen:[0.294,0.267]},
+  touch:{'kitchen-living':0.995},door:{'bath-kitchen':0.003,'bed-kitchen':0.009,'bath-hall':0.001}};
+const PI_NAME={studio:'Studio',b1:'1-bed',b2:'2-bed',b3:'3-bed'};
+function piPublic(l){return !!l&&(l.grp==='corr'||l.grp==='lob'||/corridor|lobby/i.test(l.name||''))}
+function piRoot(g,id){const l=g.byId[id];if(l&&l.grp&&g.groups&&g.groups[l.grp])return g.groups[l.grp][0].id;return id}
+function piKind(l){const k=roomKinds(l);if(l.type==='bed')return 'bed';if(l.type==='bath'||l.type==='wc')return 'bath';if(l.type==='kitchen'||k.has('kitchen')&&l.type!=='living')return 'kitchen';if(l.type==='living'||l.type==='dining')return 'living';if(l.type==='hall')return 'hall';return l.type}
+/* door graph of one level: rooms (group roots) + links (door / open / shared group) */
+function piGraph(m,li,g,entryIds){
+  g=g||geo(m,li);const rooms=g.leaves.filter(l=>!isOut(l.type)&&!g.sec.has(l.id)&&!piPublic(l)&&!['stair','lift','garage','unit','retail','office'].includes(l.type));
+  const R=new Set(rooms.map(l=>l.id)),nb=new Map(rooms.map(l=>[l.id,new Map()]));const entry=new Set(entryIds||[]);
+  const link=(a,b,k)=>{if(!nb.has(a))return;const p=nb.get(a).get(b);if(!p||k==='door')nb.get(a).set(b,k)};
+  for(const o of g.ops){const k=o.op.kind;if(k!=='door'&&k!=='open')continue;const a=piRoot(g,o.op.a),b=o.op.b==='ext'?'ext':piRoot(g,o.op.b);
+    const pa=piPublic(g.byId[o.op.a]),pb=o.op.b!=='ext'&&piPublic(g.byId[o.op.b]);
+    if(o.op.entry||b==='ext'||pa||pb){const r=pa?b:a;if(R.has(r))entry.add(r);continue}
+    link(a,b,k);link(b,a,k)}
+  // rooms that touch along a long open edge with no wall (open plan) count as linked
+  return {rooms,nb,entry,byId:g.byId};
+}
+function piArea(g,l){return g.garea[l.id]||l.rect.w*l.rect.h}
+/* design-logic issues for one level: returns [{sev,msg,id}] */
+function logicIssues(m,li,g,o){
+  o=o||{};g=g||geo(m,li);const G=piGraph(m,li,g,o.entry),out=[],add=(sev,msg,id)=>out.push({sev,msg,id});
+  const K=l=>piKind(l),nm=id=>G.byId[id].name,nbK=(id)=>[...G.nb.get(id).keys()].filter(x=>G.byId[x]).map(x=>K(G.byId[x]));
+  const beds=G.rooms.filter(l=>l.type==='bed'),baths=G.rooms.filter(l=>l.type==='bath'),hasHall=G.rooms.some(l=>l.type==='hall');
+  const nBed=beds.length+(m.levels.length>1?m.levels.reduce((s,L,i)=>i===li?s:s+layout(L.tree,m.W,m.D).leaves.filter(x=>x.type==='bed').length,0):0);
+  for(const b of beds){const n=nbK(b.id);if(!n.length&&!G.entry.has(b.id))continue;
+    if(n.length&&n.every(k=>k==='bed'))add('err',`${b.name} is only reached through another bedroom.`,b.id);
+    else if(n.includes('kitchen')&&!n.includes('hall')&&!n.includes('living'))add('warn',`${b.name} opens off the kitchen.`,b.id);
+    else if(nBed>=2&&!n.includes('hall')&&n.includes('living'))add('warn',`${b.name} opens off the living room; with ${nBed} bedrooms put them off a hall (day/night zoning).`,b.id)}
+  const fullBaths=baths.filter(b=>!/ensuite/i.test(b.name));
+  for(const b of baths){const n=nbK(b.id);if(!n.length)continue;
+    if(n.includes('living')&&!n.includes('hall')&&!n.includes('bed'))add(nBed?'warn':'info',`${b.name} opens off the living room — a hall or lobby in between is expected.`,b.id);
+    if(!/ensuite/i.test(b.name)&&fullBaths.length===1&&n.every(k=>k==='bed')&&nBed>=2)add('warn',`The only bathroom is reached through ${nm([...G.nb.get(b.id).keys()][0])}.`,b.id)}
+  for(const e of G.entry){const l=G.byId[e];if(!l)continue;
+    if(l.type==='bed'||l.type==='bath'||l.type==='wc')add('err',`The entrance opens straight into the ${l.name.toLowerCase()}.`,e);
+    else if(l.type==='kitchen')add('warn','The entrance opens straight into the kitchen.',e);
+    else if(l.type==='living'&&!hasHall&&nBed>=2)add('info','No entrance hall: the front door opens into the living room.',e)}
+  const kit=G.rooms.filter(l=>l.type==='kitchen');
+  if(kit.length){const liv=G.rooms.filter(l=>l.type==='living'||l.type==='dining');
+    for(const k of kit){const touch=g.adj.some(a=>a.cls==='int'&&a.e-a.s>=0.9&&((piRoot(g,a.A)===k.id&&liv.some(x=>x.id===piRoot(g,a.B)))||(piRoot(g,a.B)===k.id&&liv.some(x=>x.id===piRoot(g,a.A)))));
+      if(liv.length&&!touch)add('warn',`${k.name} is not next to the living / dining space.`,k.id)}}
+  for(const l of G.rooms){if(!TYPES[l.type].hab||g.sec.has(l.id)||l.grp)continue;const r=l.rect,asp=Math.max(r.w,r.h)/Math.min(r.w,r.h);
+    if(asp>2.2)add('warn',`${l.name} is ${asp.toFixed(1)}:1 — long and narrow, hard to furnish.`,l.id)}
+  if(!m.bld||m.mode!=='bld'){const wet=G.rooms.filter(l=>TYPES[l.type].wet||l.type==='kitchen'||l.type==='utility');
+    for(const b of baths){const s=wet.some(w=>w!==b&&g.adj.some(a=>a.cls==='int'&&a.e-a.s>0.5&&((a.A===b.id&&a.B===w.id)||(a.B===b.id&&a.A===w.id))));
+      if(!s&&wet.length>1)add('info',`${b.name} shares no wall with another wet room — grouping wet rooms shortens drainage.`,b.id)}
+    if(li>0){const below=geo(m,li-1).leaves.filter(l=>TYPES[l.type]&&TYPES[l.type].wet||l.type==='kitchen');
+      for(const b of baths)if(!below.some(w=>hit(w.rect,b.rect)))add('info',`${b.name} is not above a wet room on ${m.levels[li-1].name}.`,b.id)}}
+  // near-miss walls (aesthetic / structure): edges 5–35 cm apart
+  const nm2=nearMisses(g);if(nm2>0)add('info',`${nm2} wall${nm2>1?'s':''} nearly line${nm2>1?'':'s'} up (5–35 cm off) — aligning them gives a calmer plan and simpler structure.`);
+  return out;
+}
+function nearMisses(g){const xs=[],ys=[];const W=Math.max(...g.leaves.map(l=>l.rect.x+l.rect.w)),D=Math.max(...g.leaves.map(l=>l.rect.y+l.rect.h));
+  for(const l of g.leaves){if(isOut(l.type))continue;const r=l.rect;for(const x of [r.x,r.x+r.w])if(x>0.05&&x<W-0.05)xs.push(x);for(const y of [r.y,r.y+r.h])if(y>0.05&&y<D-0.05)ys.push(y)}
+  const cnt=a=>{const u=[...new Set(a.map(v=>Math.round(v*100)))].sort((p,q)=>p-q);let n=0;for(let i=1;i<u.length;i++){const d=u[i]-u[i-1];if(d>=5&&d<=35)n++}return n};
+  return cnt(xs)+cnt(ys)}
+/* learned critic: how typical the room shares, proportions and links are, against 16,607 real plans (0–100) */
+function criticEval(m,lis){
+  const terms=[],notes=[];const lz=(x,p,k)=>{const z=(Math.log(Math.max(x,1e-3))-p[0])/(p[1]*(k||1.6));return z};
+  const tot={living:0,bed:0,bath:0,kitchen:0,hall:0,all:0};let nb=0;const L=lis||m.levels.map((_,i)=>i);
+  for(const li of L){const g=geo(m,li);
+    for(const l of g.leaves){if(isOut(l.type)||g.sec.has(l.id)||piPublic(l)||['stair','lift','garage','unit','retail','office'].includes(l.type))continue;const a=piArea(g,l),k=piKind(l);tot.all+=a;
+      if(k==='living'&&roomKinds(l).has('kitchen')){tot.living+=a*0.72;tot.kitchen+=a*0.28}else if(tot[k]!=null)tot[k]+=a;else tot.hall+=a*0.5;
+      if(l.type==='bed')nb++;
+      const ap=CRITIC.aspect[k==='living'&&roomKinds(l).has('kitchen')?'living':k];if(ap&&!l.grp){const r=l.rect,z=lz(Math.max(r.w,r.h)/Math.min(r.w,r.h),ap,1.3);if(z>0){terms.push(Math.min(4,z*z/2));if(z>2.2)notes.push(`${l.name} is unusually elongated.`)}else terms.push(0)}}
+    const G=piGraph(m,li,g);for(const [a,mp] of G.nb)for(const [b] of mp){const A=g.byId[a],B=g.byId[b];if(!A||!B||a>b)continue;const p=[piKind(A),piKind(B)].sort().join('-');
+      if(CRITIC.door[p]!=null){terms.push(3);notes.push(`${A.name}–${B.name} door is rare in real plans.`)}}
+  }
+  if(!tot.all)return {score:null,notes};
+  const n=clamp(nb||1,1,4),S=CRITIC.share;
+  const share=(k,v)=>{const z=lz(v,S[k+n]);terms.push(Math.min(4,z*z/2));if(Math.abs(z)>2)notes.push(`${k==='bed'?'Bedrooms':k[0].toUpperCase()+k.slice(1)} take ${(v*100).toFixed(0)}% of the floor — real ${n}-bed plans sit near ${(Math.exp(S[k+n][0])*100).toFixed(0)}%.`)};
+  // ResPlan counts circulation inside "living", so compare living + hall
+  const lh=Math.exp(S['living'+n][0])+Math.exp(CRITIC.hall[n][0])+(nb?0:Math.exp(S.bed1[0]));
+  {const z=(Math.log((tot.living+tot.hall)/tot.all)-Math.log(lh))/(S['living'+n][1]*1.6);terms.push(Math.min(4,z*z/2));if(Math.abs(z)>2)notes.push(`Living + circulation take ${((tot.living+tot.hall)/tot.all*100).toFixed(0)}% — typical is about ${(lh*100).toFixed(0)}%.`)}
+  if(nb)share('bed',tot.bed/tot.all);if(tot.bath)share('bath',tot.bath/tot.all);if(tot.kitchen)share('kitchen',tot.kitchen/tot.all);
+  const mean=terms.reduce((s,v)=>s+v,0)/Math.max(1,terms.length);
+  return {score:Math.round(100*Math.exp(-mean*0.9)),notes};
+}
+/* ---------- wire into checks and scoring ---------- */
+runChecks=(orig=>function(m){const out=orig(m);
+  if(m.mode==='bld'&&m.bld){const used=new Set();m.levels.forEach(L=>layout(L.tree,m.W,m.D).leaves.forEach(l=>{if(l.type==='unit'&&l.ut)used.add(l.ut)}));
+    for(const id of used){const u=libUnit(m,id);if(!u||!u.model)continue;const r=unitAssess(u.model,packVals(m));for(const c of r.issues.filter(c=>c.sev!=='info'))out.push({li:0,sev:c.sev==='err'?'warn':'info',msg:`Unit ${u.name}: ${c.msg}`})}
+    return out}
+  m.levels.forEach((L,li)=>{for(const c of logicIssues(m,li))out.push(Object.assign({li},c))});
+  const P=packVals(m);if(m.mode!=='bld'&&m.levels.length){let gia=0,nb=0;m.levels.forEach((L,li)=>{const g=geo(m,li);for(const l of g.leaves){if(isOut(l.type)||l.type==='garage')continue;gia+=l.rect.w*l.rect.h;if(l.type==='bed')nb++}});
+    const need=nb>=3?P.b3:nb===2?P.b2:nb===1?P.b1:P.studio;if(need&&gia<need-0.5)out.push({li:0,sev:'warn',msg:`Floor area ${gia.toFixed(0)} m² is under ${need} m² for ${nb?nb+' bedroom'+(nb>1?'s':''):'a studio'} (${PACKS[(m.pack&&m.pack.id)||'generic'].name.split('(')[0].trim()}).`})}
+  return out})(runChecks);
+scorePlan=(orig=>function(m,notes){let s=orig(m,notes);const c=criticEval(m);if(c.score!=null)s+=(c.score-65)*0.3;
+  m.levels.forEach((L,li)=>{s-=nearMisses(geo(m,li))*1.2});return Math.round(s*10)/10})(scorePlan);
+/* ---------- smart unit library: search unit layouts, keep the ones that pass the rules and read as real plans ---------- */
+function specTree(m,t){if(t[0]==='L')return leaf(m,t[1],t[2],t[3]?{grp:t[3]}:undefined);return split(m,t[0],t[1],specTree(m,t[2]),specTree(m,t[3]))}
+function unitAssess(u,P){
+  const g=geo(u,0),leaves=g.leaves.filter(l=>!isOut(l.type)),D=u.D,W=u.W,issues=[];let s=100,fatal=false;
+  const add=(sev,msg)=>issues.push({sev,msg});
+  const ent=leaves.filter(l=>l.type==='hall'&&l.rect.y<0.01&&l.rect.w>=1.0);
+  const entL=ent.length?ent:leaves.filter(l=>l.type==='living'&&l.rect.y<0.01&&l.rect.w>=1.0);
+  if(!entL.length){fatal=true;add('err','No hall on the corridor side for the entrance.')}
+  for(const l of leaves){if(!TYPES[l.type].hab||g.sec.has(l.id))continue;if(l.type==='kitchen'&&g.adj.some(a=>a.cls==='int'&&a.e-a.s>=2&&[a.A,a.B].includes(l.id)&&[a.A,a.B].some(x=>x!==l.id&&g.byId[x]&&g.byId[x].type==='living')))continue;const ids=l.grp&&g.groups[l.grp]?g.groups[l.grp]:[l];
+    if(!ids.some(x=>x.rect.y+x.rect.h>D-0.01)){fatal=true;add('err',`${l.name} has no facade window.`)}}
+  const G=piGraph(u,0,g,entL.slice(0,1).map(l=>piRoot(g,l.id)));
+  const seen=new Set(G.entry),q=[...G.entry];while(q.length){const x=q.shift();for(const y of (G.nb.get(x)||new Map()).keys())if(!seen.has(y)){seen.add(y);q.push(y)}}
+  for(const l of G.rooms)if(!seen.has(l.id)){fatal=true;add('err',`${l.name} cannot be reached.`)}
+  for(const c of logicIssues(u,0,g,{entry:[...G.entry]})){issues.push(c);s-=c.sev==='err'?40:c.sev==='warn'?8:1.5;if(c.sev==='err')fatal=true}
+  const nb=leaves.filter(l=>l.type==='bed').length;let lkd=0,area=0;
+  for(const l of leaves){if(g.sec.has(l.id))continue;const a=piArea(g,l),r=l.rect,mn=Math.min(r.w,r.h),asp=Math.max(r.w,r.h)/mn;area+=a;
+    const need=(min,dim,what)=>{if(a<min-0.05){s-=12+(min-a)*3;add('warn',`${l.name} ${a.toFixed(1)} m² under ${min} m² (${what}).`)}if(dim&&mn<dim-0.01){s-=8+(dim-mn)*20;add('warn',`${l.name} ${mn.toFixed(2)} m wide, under ${dim} m.`)}};
+    if(l.type==='bed'){if(/master/i.test(l.name)||nb===1){need(P.masterMin,P.masterDim||2.75,'double');s-=Math.abs(a-13.5)*0.8}else{need(P.bedMin,P.bedDim,'single');s-=Math.abs(a-10)*0.8}}
+    if(l.type==='bath'){need(/ensuite/i.test(l.name)?Math.min(3,P.bathMin):P.bathMin,1.6,'bath');if(a>6.5)s-=(a-6.5)*2}
+    if(l.type==='kitchen'){need(P.kitchenMin,2.2,'kitchen');lkd+=a}
+    if(l.type==='living'){lkd+=a;need(nb?Math.min(P.livingMin,13):Math.min(P.livingMin,14),3.2,'living')}
+    if(l.type==='hall'&&mn<P.hallMin-0.01){s-=(P.hallMin-mn)*30;add('warn',`${l.name} ${mn.toFixed(2)} m wide, under ${P.hallMin} m.`)}
+    if(TYPES[l.type].hab&&!l.grp&&asp>1.9)s-=(asp-1.9)*10;
+  }
+  const lkdT=[24,23,25,29][Math.min(nb,3)]+(nb===2?2:0);if(lkd<lkdT-0.5){s-=(lkdT-lkd)*1.6;add('info',`Living/kitchen/dining ${lkd.toFixed(0)} m², under ${lkdT} m² (London Housing Design Guide).`)}else s-=Math.max(0,lkd-lkdT-8)*0.8;
+  const cat=['studio','b1','b2','b3'][Math.min(nb,3)],need=P[cat];if(need&&area<need-0.5){s-=(need-area)*1.5;add('warn',`Unit ${area.toFixed(0)} m² is under ${need} m² for a ${PI_NAME[cat]}.`)}
+  s-=Math.max(0,area-(need||area)-14)*0.6;
+  {let h=0;for(const l of leaves)if(l.type==='hall')h+=l.rect.w*l.rect.h;const cs=h/Math.max(1,area);if(cs>0.12){s-=(cs-0.12)*220;add('info',`Circulation ${(cs*100).toFixed(0)}% of the unit (aim ≤ 12%).`)}}
+  const c=criticEval(u);if(c.score!=null)s+=(c.score-60)*0.35;
+  s-=nearMisses(g)*2;
+  return {score:fatal?-999:Math.round(s*10)/10,issues,critic:c.score,area,cat,fatal};
+}
+function smartCandidates(cat,D,rnd){
+  const pick=a=>a[Math.floor(rnd()*a.length)],r4=v=>Math.round(v*1e4)/1e4,r1=v=>Math.round(v*10)/10;
+  const seq=(arr,dir)=>arr.length===1?['L',arr[0].n,arr[0].t]:(()=>{const tw=arr.reduce((s,z)=>s+z.w,0);return [dir||'v',r4(arr[0].w/tw),['L',arr[0].n,arr[0].t],seq(arr.slice(1),dir)]})();
+  if(cat==='studio'){
+    const s=pick(D>7.5?[2.2,2.4,2.6]:[2.0,2.2]),W=pick([5.2,5.6,6.0,6.4]),bath=pick([2.0,2.2,2.4]),ent=pick([1.2,1.4,1.6]),rest=W-bath-ent;if(rest<0)return null;
+    const row=[{n:'Bathroom',t:'bath',w:bath},{n:'Entry',t:'hall',w:ent}];if(rest>=2.0)row.push({n:'Kitchen',t:'kitchen',w:rest});else if(rest>=0.8)row.push({n:'Store',t:'utility',w:rest});else row[1].w+=rest;
+    if(rnd()<0.5)row.reverse();
+    return {W,D,tree:['h',r4(s/D),seq(row),['L',rest>=2.0?'Living / Sleeping':'Living / Kitchen','living']]};
+  }
+  const s=pick(D>7.5?[2.2,2.4,2.6]:[1.9,2.0,2.2]),hb=pick([1.1,1.2]),rd=D-s-hb;if(rd<3.1)return null;
+  const nb=cat==='b1'?1:cat==='b2'?2:3;
+  const beds=[{n:nb===1?'Bedroom':'Master bedroom',t:'bed',w:pick(rd<4?[3.6,3.8,4.0]:[3.2,3.4,3.6])}];
+  for(let i=1;i<nb;i++)beds.push({n:'Bedroom '+(i+1),t:'bed',w:pick(rd<4?[3.0,3.2,3.4]:[2.8,3.0,3.2])});
+  if(rnd()<0.5)beds.reverse();
+  const LW=pick(nb===1?[3.6,3.8,4.0,4.2]:nb===2?[4.0,4.2,4.4,4.6]:[4.4,4.6,4.8,5.0]);
+  const BW=beds.reduce((a,b)=>a+b.w,0),W=LW+BW,left=rnd()<0.5;// living on the left?
+  // service band over the bedrooms: entry beside the living side, then bath(s), store
+  const ent=pick([1.2,1.4,1.5]);let rest=BW-ent;const sv=[];
+  const bath=pick([2.0,2.2,2.4]);sv.push({n:'Bathroom',t:'bath',w:bath});rest-=bath;
+  if(nb===3||(nb===2&&rnd()<0.4)){const sh=pick([1.8,2.0]);if(rest-sh>=0){sv.push({n:'Shower room',t:'bath',w:sh});rest-=sh}}
+  if(rest<-0.01)return null;
+  if(rest>=2.6){const u=r1(rest/2);sv.push({n:'Utility',t:'utility',w:u},{n:'Store',t:'utility',w:rest-u})}else if(rest>=0.8)sv.push({n:'Store',t:'utility',w:rest});else sv[0].w+=rest;
+  if(rnd()<0.5)sv.reverse();
+  const overBeds=[{n:'Entry',t:'hall',w:ent}].concat(sv);// entry sits next to the living column
+  const kit={n:'Kitchen',t:'kitchen',w:LW};
+  const row=left?[kit].concat(overBeds):overBeds.slice().reverse().concat([kit]);
+  const bedCol=['h',r4(hb/(D-s)),['L','Hall','hall'],seq(beds)];
+  const livCol=['L','Living / Dining','living'];
+  const south=left?['v',r4(LW/W),livCol,bedCol]:['v',r4(BW/W),bedCol,livCol];
+  return {W:r1(W),D,tree:['h',r4(s/D),seq(row),south]};
+}
+function smartLibrary(P,o){o=o||{};const per=o.per||2,N=o.samples||260,rnd=rng(o.seed||20261207),out=[];
+  for(const D of (o.depths||[8.2,6.4]))for(const cat of ['studio','b1','b2','b3']){
+    const found=[],sigs=new Set();
+    for(let i=0;i<N;i++){const c=smartCandidates(cat,D,rnd);if(!c)continue;const k=JSON.stringify(c.tree).replace(/[\d.]+/g,'')+c.W;if(sigs.has(k))continue;sigs.add(k);
+      const u=unitModel('x',c.W,c.D,m=>specTree(m,c.tree));const a=unitAssess(u,P);if(a.fatal)continue;found.push({c,a})}
+    found.sort((p,q)=>q.a.score-p.a.score);
+    const keep=[];for(const f of found){const s=JSON.stringify(f.c.tree).replace(/[\d.]+/g,'');if(keep.some(k=>JSON.stringify(k.c.tree).replace(/[\d.]+/g,'')===s))continue;keep.push(f);if(keep.length>=per)break}
+    keep.forEach((f,i)=>out.push({id:(D>7.5?'s':'g')+cat+'-'+(i+1),cat,name:`${PI_NAME[cat]} ${D>7.5?'S':'G'}${i+1}`,w:f.c.W,d:D,tree:f.c.tree,score:f.a.score,critic:f.a.critic}));
+  }
+  return out;
+}
+function libFromSpecs(specs){return specs.map(s=>{const u=unitModel(s.name,s.w,s.d,m=>specTree(m,s.tree));return {id:s.id,cat:s.cat,name:s.name,w:s.w,d:s.d,smart:true,model:JSON.parse(serialize(u))}})}
+
+const SMART_SPECS=[{"id":"sstudio-1","cat":"studio","name":"Studio S1","w":5.6,"d":8.2,"tree":["h",0.3171,["v",0.3571,["L","Store","utility"],["v",0.4444,["L","Entry","hall"],["L","Bathroom","bath"]]],["L","Living / Kitchen","living"]]},{"id":"sstudio-2","cat":"studio","name":"Studio S2","w":5.2,"d":8.2,"tree":["h",0.2683,["v",0.4231,["L","Bathroom","bath"],["v",0.4,["L","Entry","hall"],["L","Store","utility"]]],["L","Living / Kitchen","living"]]},{"id":"sb1-1","cat":"b1","name":"1-bed S1","w":6.8,"d":8.2,"tree":["h",0.2927,["v",0.5294,["L","Kitchen","kitchen"],["v",0.375,["L","Entry","hall"],["L","Bathroom","bath"]]],["v",0.5294,["L","Living / Dining","living"],["h",0.2069,["L","Hall","hall"],["L","Bedroom","bed"]]]]},{"id":"sb1-2","cat":"b1","name":"1-bed S2","w":7.2,"d":8.2,"tree":["h",0.2927,["v",0.3333,["L","Bathroom","bath"],["v",0.25,["L","Entry","hall"],["L","Kitchen","kitchen"]]],["v",0.5,["h",0.1897,["L","Hall","hall"],["L","Bedroom","bed"]],["L","Living / Dining","living"]]]},{"id":"sb2-1","cat":"b2","name":"2-bed S1","w":10.2,"d":8.2,"tree":["h",0.3171,["v",0.4118,["L","Kitchen","kitchen"],["v",0.2333,["L","Entry","hall"],["v",0.5217,["L","Bathroom","bath"],["L","Store","utility"]]]],["v",0.4118,["L","Living / Dining","living"],["h",0.1964,["L","Hall","hall"],["v",0.4667,["L","Bedroom 2","bed"],["L","Master bedroom","bed"]]]]]},{"id":"sb2-2","cat":"b2","name":"2-bed S2","w":10.2,"d":8.2,"tree":["h",0.3171,["v",0.3922,["L","Kitchen","kitchen"],["v",0.1935,["L","Entry","hall"],["v",0.28,["L","Store","utility"],["v",0.3889,["L","Utility","utility"],["L","Bathroom","bath"]]]]],["v",0.3922,["L","Living / Dining","living"],["h",0.1964,["L","Hall","hall"],["v",0.5484,["L","Master bedroom","bed"],["L","Bedroom 2","bed"]]]]]},{"id":"sb3-1","cat":"b3","name":"3-bed S1","w":13.4,"d":8.2,"tree":["h",0.3171,["v",0.3284,["L","Kitchen","kitchen"],["v",0.1556,["L","Entry","hall"],["v",0.2895,["L","Bathroom","bath"],["v",0.3704,["L","Shower room","bath"],["v",0.5,["L","Utility","utility"],["L","Store","utility"]]]]]],["v",0.3284,["L","Living / Dining","living"],["h",0.2143,["L","Hall","hall"],["v",0.3556,["L","Master bedroom","bed"],["v",0.4828,["L","Bedroom 2","bed"],["L","Bedroom 3","bed"]]]]]]},{"id":"sb3-2","cat":"b3","name":"3-bed S2","w":13.8,"d":8.2,"tree":["h",0.3171,["v",0.3333,["L","Kitchen","kitchen"],["v",0.163,["L","Entry","hall"],["v",0.2597,["L","Bathroom","bath"],["v",0.3509,["L","Shower room","bath"],["v",0.4865,["L","Utility","utility"],["L","Store","utility"]]]]]],["v",0.3333,["L","Living / Dining","living"],["h",0.1964,["L","Hall","hall"],["v",0.3261,["L","Bedroom 3","bed"],["v",0.4839,["L","Bedroom 2","bed"],["L","Master bedroom","bed"]]]]]]},{"id":"gstudio-1","cat":"studio","name":"Studio G1","w":6.4,"d":6.4,"tree":["h",0.3438,["v",0.4688,["L","Kitchen","kitchen"],["v",0.4118,["L","Entry","hall"],["L","Bathroom","bath"]]],["L","Living / Sleeping","living"]]},{"id":"gstudio-2","cat":"studio","name":"Studio G2","w":5.6,"d":6.4,"tree":["h",0.3125,["v",0.4286,["L","Bathroom","bath"],["v",0.4375,["L","Entry","hall"],["L","Store","utility"]]],["L","Living / Kitchen","living"]]},{"id":"gb1-1","cat":"b1","name":"1-bed G1","w":8,"d":6.4,"tree":["h",0.3125,["v",0.5,["L","Kitchen","kitchen"],["v",0.3,["L","Entry","hall"],["L","Bathroom","bath"]]],["v",0.5,["L","Living / Dining","living"],["h",0.25,["L","Hall","hall"],["L","Bedroom","bed"]]]]},{"id":"gb1-2","cat":"b1","name":"1-bed G2","w":8.2,"d":6.4,"tree":["h",0.3125,["v",0.3415,["L","Bathroom","bath"],["v",0.2222,["L","Entry","hall"],["L","Kitchen","kitchen"]]],["v",0.4878,["h",0.2727,["L","Hall","hall"],["L","Bedroom","bed"]],["L","Living / Dining","living"]]]},{"id":"gb2-1","cat":"b2","name":"2-bed G1","w":11.8,"d":6.4,"tree":["h",0.3438,["v",0.1695,["L","Store","utility"],["v",0.2041,["L","Utility","utility"],["v",0.2821,["L","Bathroom","bath"],["v",0.2143,["L","Entry","hall"],["L","Kitchen","kitchen"]]]]],["v",0.6271,["h",0.2619,["L","Hall","hall"],["v",0.5405,["L","Master bedroom","bed"],["L","Bedroom 2","bed"]]],["L","Living / Dining","living"]]]},{"id":"gb2-2","cat":"b2","name":"2-bed G2","w":11.6,"d":6.4,"tree":["h",0.3438,["v",0.3621,["L","Kitchen","kitchen"],["v",0.1622,["L","Entry","hall"],["v",0.3226,["L","Bathroom","bath"],["v",0.4286,["L","Shower room","bath"],["L","Store","utility"]]]]],["v",0.3621,["L","Living / Dining","living"],["h",0.2619,["L","Hall","hall"],["v",0.5405,["L","Master bedroom","bed"],["L","Bedroom 2","bed"]]]]]},{"id":"gb3-1","cat":"b3","name":"3-bed G1","w":14.4,"d":6.4,"tree":["h",0.3438,["v",0.3056,["L","Kitchen","kitchen"],["v",0.14,["L","Entry","hall"],["v",0.2326,["L","Bathroom","bath"],["v",0.303,["L","Shower room","bath"],["v",0.5,["L","Utility","utility"],["L","Store","utility"]]]]]],["v",0.3056,["L","Living / Dining","living"],["h",0.2619,["L","Hall","hall"],["v",0.4,["L","Master bedroom","bed"],["v",0.5,["L","Bedroom 2","bed"],["L","Bedroom 3","bed"]]]]]]},{"id":"gb3-2","cat":"b3","name":"3-bed G2","w":15.2,"d":6.4,"tree":["h",0.3438,["v",0.2895,["L","Kitchen","kitchen"],["v",0.1296,["L","Entry","hall"],["v",0.234,["L","Bathroom","bath"],["v",0.25,["L","Shower room","bath"],["v",0.5,["L","Utility","utility"],["L","Store","utility"]]]]]],["v",0.2895,["L","Living / Dining","living"],["h",0.2619,["L","Hall","hall"],["v",0.3148,["L","Bedroom 3","bed"],["v",0.4595,["L","Bedroom 2","bed"],["L","Master bedroom","bed"]]]]]]}];
+defaultLibrary=function(){return libFromSpecs(SMART_SPECS)};
+const OLD_LIB_IDS=['st-a','1b-a','2b-a','gs-a','g1-a','g2-a','3b-a'];
+ensureBuilding=(orig=>function(m){const B=orig(m);
+  if(!m.libV){m.libV=2;if(m.lib.some(u=>OLD_LIB_IDS.includes(u.id))&&!m.lib.some(u=>u.smart)){m.lib.forEach(u=>{if(OLD_LIB_IDS.includes(u.id)){u.old=true;if(!/\(old\)/.test(u.name))u.name+=' (old)'}});m.lib=defaultLibrary().concat(m.lib)}}
+  if(!m.packSet&&!m.packMig&&(!m.pack||m.pack.id==='generic')){m.pack={id:'eu',v:(m.pack&&m.pack.v)||{}};m.packMig=1}
+  return B})(ensureBuilding);
+
+renderSide=(orig=>function(){orig();try{const box=$('#checks');if(!box)return;let h='';
+  if(M.mode==='bld'&&M.bld){const sm=(M.lib||[]).filter(u=>u.smart).length;h=`<div class="piq"><b>Plan IQ</b> · unit types learned: ${sm} · rule pack: ${esc(PACKS[(M.pack&&M.pack.id)||'eu'].name)}<div class="btns" style="margin-top:6px"><button id="piRelearn" class="sm ai" title="Search hundreds of unit layouts and keep those that pass the rule pack and score best">Re-learn unit types</button></div></div>`}
+  else{const c=criticEval(M);if(c.score!=null)h=`<div class="piq"><b>Plan IQ ${c.score}/100</b> — how typical the room sizes, proportions and links are against 16,607 real plans (ResPlan, CC BY 4.0). Rules: ${esc(PACKS[(M.pack&&M.pack.id)||'eu'].name)}.${c.notes.length?'<div class="muted">'+c.notes.slice(0,3).map(esc).join('<br>')+'</div>':''}</div>`}
+  box.insertAdjacentHTML('afterbegin',h);const b=$('#piRelearn');if(b)b.onclick=()=>{snap();toast('Learning unit types…');setTimeout(()=>{const specs=smartLibrary(packVals(M),{samples:500,seed:Date.now()%1e6});const custom=(M.lib||[]).filter(u=>!u.smart&&!u.old&&!OLD_LIB_IDS.includes(u.id));M.lib=libFromSpecs(specs).concat(custom,(M.lib||[]).filter(u=>u.old));genBld(null)},30)}}catch(e){console.warn(e)}})(renderSide);
+
 </script>
 </body>
 </html>
