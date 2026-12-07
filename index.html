@@ -4089,7 +4089,9 @@ function importFeas(j){
   $('#feasNote').textContent=msg+(r&&r.err?' '+r.err:'');
   if(!r||r.err){syncInputs();changed();toast(r?r.err:msg);return true}
   {const C=ensureCheck(M);if(+j.unit)C.unit=+j.unit;if(+j.eff)C.eff=+j.eff}
-  syncBld();changed();setView('check');return true;
+  try{M.bopts=null;generateBuilding(M,null);UI.sel=null;UI.vb=null;clampLi();UI.li=Math.min(1,M.levels.length-1)}catch(e){console.warn(e)}
+  $('#feasNote').textContent=msg+(M.levels.length?` Building generated: ${bldStats(M).units} units on ${M.levels.length} floors.`:'');
+  syncBld();syncInputs();changed();setView('plan');return true;
 }
 $('#feasIn').addEventListener('input',()=>{const t=$('#feasIn').value.trim();if(!t)return;let j;try{j=JSON.parse(t)}catch(e){$('#feasNote').textContent='That text is not complete. Paste the whole copied export.';return}
   if(importFeas(j))$('#feasIn').value=''});
