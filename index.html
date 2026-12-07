@@ -178,6 +178,7 @@ body.dark .ckIso,body.dark .ckCash svg{filter:invert(.9) hue-rotate(180deg)}
 body.dark .ckIso{background:#f4f4f1}
 body.dark .leaflet-container{filter:none}
 .piq{border:1px solid var(--line);border-radius:6px;padding:8px;margin-bottom:8px;font-size:11px;line-height:1.45}
+#feasOv{position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.45);display:none}#feasOv.on{display:block}#feasOv .fbox{position:absolute;inset:24px;background:var(--bg,#fff);border:1px solid var(--line);display:flex;flex-direction:column}#feasOv .fbar{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;border-bottom:1px solid var(--line);font-size:12px}#feasOv iframe{flex:1;border:0;width:100%}
 </style>
 </head>
 <body>
@@ -197,7 +198,8 @@ body.dark .leaflet-container{filter:none}
 <div class="app">
 <aside>
   <details id="feasSec"><summary>From Site Feasibility</summary><div class="body">
-    <div class="muted">In Site Feasibility press <b>Send to Floor Plan Studio</b>, then paste here. The plot, setbacks, height, FAR and coverage load in building mode and a building is fitted.</div>
+    <div class="btns"><button id="feasOpen" class="sm ai" type="button">Open Site Feasibility</button></div>
+    <div class="muted">Set up the plot there and press <b>Send to Floor Plan Studio</b>: the plot, setbacks and zoning load here and the building is generated. A copied export can also be pasted below.</div>
     <textarea id="feasIn" rows="3" placeholder="Paste here" style="font-size:12px"></textarea>
     <div class="muted" id="feasNote"></div>
   </div></details>
@@ -5442,6 +5444,13 @@ renderSide=(orig=>function(){orig();try{const box=$('#checks');if(!box)return;le
   else{const c=criticEval(M);if(c.score!=null)h=`<div class="piq"><b>Plan IQ ${c.score}/100</b> — how typical the room sizes, proportions and links are against 16,607 real plans (ResPlan, CC BY 4.0). Rules: ${esc(PACKS[(M.pack&&M.pack.id)||'eu'].name)}.${c.notes.length?'<div class="muted">'+c.notes.slice(0,3).map(esc).join('<br>')+'</div>':''}</div>`}
   box.insertAdjacentHTML('afterbegin',h);const b=$('#piRelearn');if(b)b.onclick=()=>{snap();toast('Learning unit types…');setTimeout(()=>{const specs=smartLibrary(packVals(M),{samples:500,seed:Date.now()%1e6});const custom=(M.lib||[]).filter(u=>!u.smart&&!u.old&&!OLD_LIB_IDS.includes(u.id));M.lib=libFromSpecs(specs).concat(custom,(M.lib||[]).filter(u=>u.old));genBld(null)},30)}}catch(e){console.warn(e)}})(renderSide);
 
+
+(function(){document.body.insertAdjacentHTML('beforeend','<div id="feasOv"><div class="fbox"><div class="fbar"><b>Site Feasibility</b><button id="feasClose" class="sm" type="button">Close</button></div><iframe id="feasFr" title="Site Feasibility"></iframe></div></div>');
+  const ov=$('#feasOv'),fr=$('#feasFr');
+  $('#feasOpen').addEventListener('click',()=>{if(!fr.src)fr.src='feasibility.html';ov.classList.add('on')});
+  $('#feasClose').addEventListener('click',()=>ov.classList.remove('on'));
+  window.addEventListener('message',e=>{if(e.source!==fr.contentWindow||!e.data||!e.data.fpsFeas)return;const j=e.data.fpsFeas;if(j.kind!=='site-feasibility')return;ov.classList.remove('on');$('#feasSec').open=true;importFeas(j)});
+})();
 </script>
 </body>
 </html>

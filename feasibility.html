@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Site Feasibility</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chivo+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>@font-face{font-family:"Chivo Mono";src:url(fonts/ChivoMono-Regular.ttf);font-weight:400 500}@font-face{font-family:"Chivo Mono";src:url(fonts/ChivoMono-Bold.ttf);font-weight:600 700}</style>
+<style>
+/* VOICE: exact, quiet, a tool for the first client meeting. IDEA: the zoning sheet an architect sketches on a site plan.
+   PICTURE: live isometric massing on the plot, setback envelope dashed, basement under ground.
+   COLOUR+TYPE: white, black, concrete planes, safety yellow only on the limiting rule. Chivo Mono.
+   LAYOUT: inputs column left, massing + key figures right; breakdown table below. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1a1a19);--ink:light-dark(#111,#ecebe7);--mute:light-dark(#66665f,#9d9c96);--con:light-dark(#d8d8d4,#2e2e2b);--con2:light-dark(#f0f0ec,#232322);--line:light-dark(#d2d2cc,#3b3b38);--f1:light-dark(#fafaf8,#3a3a37);--f2:light-dark(#c9c9c3,#2a2a28);--f3:light-dark(#e4e4df,#31312e);--acc:#ffe600;--bad:light-dark(#c0261a,#ff6b5e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Chivo Mono",ui-monospace,monospace;overflow-x:clip}
+h1,h2,h3{font-weight:600;line-height:1.1;margin:0;text-wrap:balance}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;padding:16px max(4vw,16px);border-bottom:1px solid var(--line)}
+header h1{font-size:20px}
+header p{margin:0;color:var(--mute);font-size:14px;flex:1}
+.pre{display:flex;gap:6px;flex-wrap:wrap}
+.chip{min-height:38px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:none;cursor:pointer;font-size:14px}
+.chip:hover{border-color:var(--ink)}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(16px,3vw,32px) max(4vw,16px) 80px;display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:clamp(18px,3vw,40px);align-items:start}
+@media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}.out{order:-1}}
+</style>
+<div id="oldBanner" style="background:#ffe600;color:#111;padding:10px max(4vw,16px);font-size:15px">Site Feasibility is now the <b>Check</b> step inside <a href="https://claude.ai/artifact/JnyoSmiHDGng25PiUxyHsU" style="color:inherit;font-weight:600">Floor Plan Studio</a> (Building mode). This page still works, but new features go there.</div>
+<header>
+  <h1>Site Feasibility</h1>
+  <p>Plot, zoning rules and program in. Buildable area, units, parking and massing out.</p>
+  <div class="pre" id="pre"></div>
+</header>
+
+<div class="wrap">
+<style>
+form fieldset{border:0;border-top:1px solid var(--ink);margin:0 0 18px;padding:10px 0 0}
+legend{font-weight:600;font-size:15px;padding:0 0 6px;float:left;width:100%}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;clear:both}
+.g.three{grid-template-columns:1fr 1fr 1fr}
+label.f span{display:block;font-size:13px;color:var(--mute);margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+label.f .in{display:flex;align-items:center;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+label.f .in:focus-within{border-color:var(--ink)}
+label.f input,label.f select{width:100%;min-height:44px;border:0;background:none;padding:0 10px;font-size:16px;font-variant-numeric:tabular-nums}
+label.f input:focus,label.f select:focus{outline:none}
+label.f i{font-style:normal;color:var(--mute);font-size:13px;padding-right:10px;white-space:nowrap}
+.tog{display:flex;align-items:center;gap:10px;min-height:44px;clear:both;font-size:15px}.tog input{width:22px;height:22px;accent-color:#111}
+.hint{font-size:13px;color:var(--mute);margin:6px 0 0;clear:both}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:10px;padding:3px;margin:0 0 10px;clear:both}
+.seg button{min-height:38px;border:0;background:none;border-radius:7px;cursor:pointer;font-weight:500;color:var(--mute)}
+.seg button.on{background:var(--ink);color:var(--bg)}
+#pl{display:block;width:100%;height:300px;background:var(--con2);border-radius:4px;touch-action:none;user-select:none}
+#pl .v{cursor:grab}#pl .m{cursor:copy}
+.pbar{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.chip:disabled{opacity:.4;cursor:default}
+textarea#pts{display:block;width:100%;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:8px 10px;font:14px/1.5 ui-monospace,monospace;resize:vertical}
+</style>
+<form id="frm" autocomplete="off">
+  <fieldset><legend>Plot</legend>
+  <div class="seg" role="radiogroup" aria-label="Plot shape"><button type="button" role="radio" data-shape="rect">Rectangle</button><button type="button" role="radio" data-shape="poly">Any shape</button></div>
+  <div class="g" id="rectIn">
+    <label class="f"><span>Street frontage</span><div class="in"><input id="W" type="number" inputmode="decimal" step="any"><i>m</i></div></label>
+    <label class="f"><span>Depth</span><div class="in"><input id="D" type="number" inputmode="decimal" step="any"><i>m</i></div></label>
+  </div>
+  <div id="polyIn" hidden>
+    <svg id="pl" role="img" aria-label="Plot outline editor"></svg>
+    <div class="pbar"><button type="button" class="chip" id="delV" disabled>Delete corner</button><button type="button" class="chip" id="fromRect">Reset to rectangle</button></div>
+    <p class="hint">Drag corners. Tap a + on an edge to add a corner. The bottom edge is the street.</p>
+    <label class="f"><span>Corners (x, y in m, one per line)</span><textarea id="pts" rows="5" spellcheck="false"></textarea></label>
+  </div>
+  <p class="hint" id="plotA"></p></fieldset>
+
+  <fieldset><legend>Setbacks</legend><div class="g three">
+    <label class="f"><span>Front</span><div class="in"><input id="sf" type="number" inputmode="decimal" step="any"><i>m</i></div></label>
+    <label class="f"><span>Sides</span><div class="in"><input id="ss" type="number" inputmode="decimal" step="any"><i>m</i></div></label>
+    <label class="f"><span>Rear</span><div class="in"><input id="sr" type="number" inputmode="decimal" step="any"><i>m</i></div></label>
+  </div></fieldset>
+
+  <fieldset><legend>Zoning</legend><div class="g">
+    <label class="f"><span>Max coverage</span><div class="in"><input id="cov" type="number" inputmode="decimal" step="any"><i>%</i></div></label>
+    <label class="f"><span>FAR (index)</span><div class="in"><input id="far" type="number" inputmode="decimal" step="any"><i>×</i></div></label>
+    <label class="f"><span>Max height</span><div class="in"><input id="mh" type="number" inputmode="decimal" step="any"><i>m</i></div></label>
+    <label class="f"><span>Floor to floor</span><div class="in"><input id="ftf" type="number" inputmode="decimal" step="any"><i>m</i></div></label>
+  </div></fieldset>
+
+  <fieldset><legend>Program</legend><div class="g">
+    <label class="f"><span>Avg unit (net)</span><div class="in"><input id="unit" type="number" inputmode="decimal" step="any"><i>m²</i></div></label>
+    <label class="f"><span>Net / gross</span><div class="in"><input id="eff" type="number" inputmode="decimal" step="any"><i>%</i></div></label>
+  </div>
+  <label class="tog"><input type="checkbox" id="gf"> Commercial ground floor</label></fieldset>
+
+  <fieldset><legend>Parking</legend><div class="g">
+    <label class="f"><span>Spaces per unit</span><div class="in"><input id="pr" type="number" inputmode="decimal" step="any"></div></label>
+    <label class="f"><span>Commercial, 1 per</span><div class="in"><input id="pc" type="number" inputmode="decimal" step="any"><i>m²</i></div></label>
+    <label class="f"><span>Area per space</span><div class="in"><input id="ps" type="number" inputmode="decimal" step="any"><i>m²</i></div></label>
+    <label class="f"><span>Basement edge gap</span><div class="in"><input id="bg" type="number" inputmode="decimal" step="any"><i>m</i></div></label>
+  </div><p class="hint">Area per space includes ramp and aisle share; 25 m² is a common first guess.</p></fieldset>
+
+  <fieldset><legend>Rough cost</legend><div class="g">
+    <label class="f"><span>Above ground</span><div class="in"><input id="ca" type="number" inputmode="decimal" step="any"><i>€/m²</i></div></label>
+    <label class="f"><span>Basement</span><div class="in"><input id="cb" type="number" inputmode="decimal" step="any"><i>€/m²</i></div></label>
+  </div></fieldset>
+</form>
+
+<style>
+.out{position:sticky;top:12px}
+@media(max-width:860px){.out{position:static}}
+.draw{background:var(--con2);border-radius:4px;position:relative}
+.draw svg{display:block;width:100%;height:clamp(260px,42vw,440px)}
+.key{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mute);padding:8px 12px 10px}
+.key i{display:inline-block;width:14px;height:0;border-top:2px solid var(--ink);margin-right:6px;vertical-align:3px}
+.key i.d{border-top-style:dashed}.key i.y{border:0;height:10px;width:10px;background:var(--acc);outline:1px solid #111;vertical-align:-1px}
+.street{position:absolute;left:12px;top:10px;font-size:12px;color:var(--mute)}
+.kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);margin-top:14px}
+@media(max-width:560px){.kpi{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi div{background:var(--bg);padding:12px 14px}
+.kpi span{display:block;font-size:13px;color:var(--mute)}
+.kpi b{display:block;font-size:clamp(24px,3.4vw,36px);font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpi small{font-size:13px;color:var(--mute)}
+.lim{margin:14px 0 0;padding:12px 14px;border:1px solid var(--ink);display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.lim mark{background:var(--acc);color:#111;padding:2px 8px;font-weight:600;white-space:nowrap}
+.warn{color:var(--bad);font-size:14px;margin:8px 0 0}
+table{width:100%;border-collapse:collapse;margin-top:22px;font-size:15px}
+th{text-align:left;font-weight:600;border-bottom:1px solid var(--ink);padding:8px 4px;font-size:14px}
+td{padding:7px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.s{color:var(--mute);font-size:13px}
+tr.h td{font-weight:600;padding-top:16px;border-bottom-color:var(--ink)}
+.acts{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);font-weight:600;cursor:pointer}
+.btn.g2{background:none;color:var(--ink);border-color:var(--line)}
+.note{font-size:13px;color:var(--mute);margin-top:12px}
+.send{margin-top:12px;padding:12px 14px;background:var(--con2);font-size:15px}.send p{margin:0 0 8px}.send a{color:inherit}
+.send textarea{width:100%;font:12px/1.4 ui-monospace,monospace;border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:6px}
+</style>
+<section class="out" aria-live="polite">
+  <div class="draw"><span class="street">Street ↙ front</span><svg id="iso" role="img" aria-label="Isometric massing on the plot"></svg>
+    <div class="key"><span><i></i>Plot</span><span><i class="d"></i>Setback line</span><span><i class="d" style="opacity:.5"></i>Basement</span><span><i class="y"></i>Top floor (partial)</span></div></div>
+  <div class="kpi" id="kpi"></div>
+  <div class="lim" id="lim"></div>
+  <p class="warn" id="warn"></p>
+  <table><thead><tr><th>Item</th><th style="text-align:right">Value</th><th>How</th></tr></thead><tbody id="tb"></tbody></table>
+  <div class="acts"><button class="btn" id="fps" type="button">Send to Floor Plan Studio</button><button class="btn g2" id="cp" type="button">Copy summary</button><button class="btn g2" id="rs" type="button">Reset</button></div>
+  <div class="send" id="send" hidden><p><b id="sendH">Copied.</b> Open <a href="https://claude.ai/artifact/JnyoSmiHDGng25PiUxyHsU">Floor Plan Studio</a>, open <b>From Site Feasibility</b> at the top of its side panel and paste. It switches to building mode, loads the plot, setbacks and limits, and fits a building.</p><textarea id="sendT" rows="3" readonly></textarea></div>
+  <p class="note">First-pass estimate for early talks. Check the local regulatory plan (PRrU / PDU) for the plot's real limits.</p>
+</section>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const F=['W','D','sf','ss','sr','cov','far','mh','ftf','unit','eff','pr','pc','ps','bg','ca','cb'];
+const PRE={
+ 'City block':{W:30,D:40,sf:5,ss:4,sr:6,cov:50,far:3,mh:28,ftf:3.2,unit:75,eff:80,pr:1,pc:50,ps:25,bg:1,ca:650,cb:450,gf:true},
+ 'Villa plot':{W:20,D:30,sf:5,ss:3,sr:5,cov:30,far:0.6,mh:9,ftf:3.1,unit:180,eff:85,pr:2,pc:50,ps:25,bg:1,ca:900,cb:500,gf:false},
+ 'Mid-rise':{W:45,D:50,sf:6,ss:5,sr:8,cov:40,far:2.2,mh:22,ftf:3.2,unit:70,eff:80,pr:1.2,pc:50,ps:25,bg:1,ca:620,cb:430,gf:true},
+ 'Odd plot':{W:36,D:44,sf:5,ss:4,sr:6,cov:45,far:2.4,mh:22,ftf:3.2,unit:72,eff:80,pr:1,pc:50,ps:25,bg:1,ca:650,cb:450,gf:true,shape:'poly',P:[[0,4],[26,0],[36,30],[30,44],[0,40]]}
+};
+const n=v=>{const x=parseFloat(String(v).replace(',','.'));return isFinite(x)?x:0};
+const f0=x=>Math.round(x).toLocaleString('en');
+const f1=x=>(Math.round(x*10)/10).toLocaleString('en');
+const LS='feas.v1';
+let shape='rect',P=null,selV=-1;
+function rectP(){const W=n($('#W').value),D=n($('#D').value);return [[0,0],[W,0],[W,D],[0,D]]}
+function load(p){F.forEach(k=>$('#'+k).value=p[k]);$('#gf').checked=!!p.gf;P=Array.isArray(p.P)&&p.P.length>=3?p.P.map(q=>[+q[0],+q[1]]):null;selV=-1;setShape(p.shape==='poly'?'poly':'rect',true)}
+function setShape(k,quiet){shape=k;if(k==='poly'&&!P)P=rectP();document.querySelectorAll('[data-shape]').forEach(b=>{b.classList.toggle('on',b.dataset.shape===k);b.setAttribute('aria-checked',b.dataset.shape===k)});$('#rectIn').hidden=k!=='rect';$('#polyIn').hidden=k!=='poly';if(k==='poly')ptsOut();if(!quiet)calc()}
+function ptsOut(){$('#pts').value=P.map(q=>q.map(v=>+v.toFixed(2)).join(', ')).join('\n')}
+function get(){const o={};F.forEach(k=>o[k]=n($('#'+k).value));o.gf=$('#gf').checked;o.shape=shape;o.P=P;return o}
+$('#pre').innerHTML=Object.keys(PRE).map(k=>`<button class="chip" type="button" data-p="${k}">${k}</button>`).join('');
+$('#pre').onclick=e=>{const b=e.target.closest('[data-p]');if(b){load(PRE[b.dataset.p]);calc()}};
+let saved=null;try{saved=JSON.parse(localStorage.getItem(LS))}catch(e){}
+
+
+const area=Q=>{let a=0;for(let i=0;i<Q.length;i++){const p=Q[i],q=Q[(i+1)%Q.length];a+=p[0]*q[1]-q[0]*p[1]}return a/2};
+const cen=Q=>{let a=0,x=0,y=0;for(let i=0;i<Q.length;i++){const p=Q[i],q=Q[(i+1)%Q.length],c=p[0]*q[1]-q[0]*p[1];a+=c;x+=(p[0]+q[0])*c;y+=(p[1]+q[1])*c}return Math.abs(a)<1e-9?[Q.reduce((s,p)=>s+p[0],0)/Q.length,Q.reduce((s,p)=>s+p[1],0)/Q.length]:[x/(3*a),y/(3*a)]};
+const scl=(Q,k)=>{const c=cen(Q);return Q.map(p=>[c[0]+(p[0]-c[0])*k,c[1]+(p[1]-c[1])*k])};
+const onorm=(Q,i)=>{const a=Q[i],b=Q[(i+1)%Q.length],L=Math.hypot(b[0]-a[0],b[1]-a[1])||1,dx=(b[0]-a[0])/L,dy=(b[1]-a[1])/L;return area(Q)>0?[dy,-dx]:[-dy,dx]};
+// offset each edge inward by its setback: front = edge facing +y (street), back = facing -y, else side
+function inset(Q,sb){
+  const N=Q.length,L=[];
+  for(let i=0;i<N;i++){const a=Q[i],b=Q[(i+1)%N],o=onorm(Q,i),d=typeof sb==='number'?sb:o[1]>0.7?sb.f:o[1]<-0.7?sb.r:sb.s;L.push({p:[a[0]-o[0]*d,a[1]-o[1]*d],d:[b[0]-a[0],b[1]-a[1]]})}
+  const R=[];
+  for(let i=0;i<N;i++){const A=L[(i-1+N)%N],B=L[i],den=A.d[0]*B.d[1]-A.d[1]*B.d[0];
+    if(Math.abs(den)<1e-9){R.push(B.p.slice());continue}
+    const t=((B.p[0]-A.p[0])*B.d[1]-(B.p[1]-A.p[1])*B.d[0])/den;R.push([A.p[0]+A.d[0]*t,A.p[1]+A.d[1]*t])}
+  const a0=area(Q),a1=area(R);
+  if(Math.sign(a0)!==Math.sign(a1)||Math.abs(a1)<0.5||Math.abs(a1)>Math.abs(a0))return null;
+  for(const q of R)if(!inPoly(Q,q[0],q[1]))return null;
+  return R;
+}
+function inPoly(Q,x,y){let c=false;for(let i=0,j=Q.length-1;i<Q.length;j=i++){const a=Q[i],b=Q[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])c=!c}return c}
+function calc(){
+  const p=get();try{localStorage.setItem(LS,JSON.stringify(p))}catch(e){}
+  const PL=shape==='poly'?P:rectP();
+  const A=Math.abs(area(PL));
+  const EV=inset(PL,{f:p.sf,r:p.sr,s:p.ss}),E=EV?Math.abs(area(EV)):0;
+  const xs=(EV||PL).map(q=>q[0]),ys=(EV||PL).map(q=>q[1]),bw=EV?Math.max(...xs)-Math.min(...xs):0,bd=EV?Math.max(...ys)-Math.min(...ys):0;
+  const covA=A*p.cov/100,fp=Math.min(E,covA);
+  const gfaMax=A*p.far,hf=p.ftf>0?Math.floor(p.mh/p.ftf+1e-9):0;
+  let full=fp>0?Math.min(hf,Math.floor(gfaMax/fp+1e-9)):0,top=0;
+  if(full<hf&&fp>0){top=gfaMax-full*fp;if(top<fp*0.25)top=0}
+  const floors=full+(top>0?1:0),gfa=full*fp+top;
+  const limits=[];
+  if(E<covA)limits.push(['Setbacks','the setback envelope ('+f0(E)+' m²) is smaller than the coverage allows ('+f0(covA)+' m²)']);
+  else limits.push(['Coverage','footprint capped at '+p.cov+'% of the plot']);
+  const heightCaps=hf*fp<gfaMax-0.5;
+  const lim=heightCaps?['Height',`max ${f1(p.mh)} m fits ${hf} floors, so only ${f0(hf*fp)} of ${f0(gfaMax)} m² allowed by FAR can be built`]:['FAR',`FAR ${p.far} gives ${f0(gfaMax)} m² of floor area`];
+  const comA=p.gf&&floors>0?Math.min(fp,gfa):0,resG=gfa-comA;
+  const eff=p.eff/100,resN=resG*eff,comN=comA*eff;
+  const units=p.unit>0?Math.floor(resN/p.unit):0;
+  const spaces=Math.ceil(units*p.pr+(p.pc>0?comN/p.pc:0));
+  const pA=spaces*p.ps,BP=p.bg>0?inset(PL,p.bg):PL.map(q=>q.slice()),bA=BP?Math.abs(area(BP)):0;
+  const lev=pA>0&&bA>0?Math.ceil(pA/bA):0,basG=lev*bA;
+  const cost=gfa*p.ca+basG*p.cb;
+  const H=full*p.ftf+(top?p.ftf:0);
+  const FP=EV&&E>0&&fp>0?scl(EV,Math.sqrt(fp/E)):null,TP=FP&&top>0?scl(FP,Math.sqrt(top/fp)):null;
+  R={p,PL,EV,FP,TP,BP,A,E,fp,gfaMax,gfa,full,top,floors,units,spaces,lev,basG,cost,H,resN,comN,bw,bd,hf};
+
+  $('#plotA').textContent=`Plot area ${f0(A)} m² · inside setbacks ${f0(E)} m²`+(EV?` (${f1(bw)} × ${f1(bd)} m overall)`:'');
+  $('#kpi').innerHTML=`<div><span>Floor area</span><b>${f0(gfa)}</b><small>m² GFA</small></div><div><span>Floors</span><b>${floors}</b><small>${f1(H)} m high</small></div><div><span>Units</span><b>${units}</b><small>at ${f0(p.unit)} m² net</small></div><div><span>Parking</span><b>${spaces}</b><small>${lev?lev+' basement level'+(lev>1?'s':''):'no basement'}</small></div>`;
+  $('#lim').innerHTML=`<mark>${lim[0]} limits</mark><span>${lim[1]}.</span>`;
+  const w=[];
+  if(!EV)w.push(shape==='poly'?'Setbacks leave no buildable area, or the outline crosses itself.':'Setbacks leave no buildable area.');
+  if(fp>0&&gfaMax<fp)w.push('FAR is lower than one full floor of footprint; a smaller footprint would be needed.');
+  if(bA>0&&lev>3)w.push('More than 3 basement levels: consider fewer units, a lower parking ratio or a structured car park.');
+  $('#warn').textContent=w.join(' ');
+  const row=(a,b,c)=>`<tr><td>${a}</td><td class="n">${b}</td><td class="s">${c}</td></tr>`,hd=t=>`<tr class="h"><td colspan="3">${t}</td></tr>`;
+  $('#tb').innerHTML=hd('Site')+row('Plot area',f0(A)+' m²',shape==='poly'?PL.length+' corners':`${f1(p.W)} × ${f1(p.D)} m`)+row('Setback envelope',f0(E)+' m²',EV?`${f1(bw)} × ${f1(bd)} m overall`:'none')+row('Coverage limit',f0(covA)+' m²',p.cov+'% of plot')+row('Footprint',f0(fp)+' m²',limits[0][1])
+   +hd('Building')+row('FAR allows',f0(gfaMax)+' m²',`${p.far} × plot`)+row('Height allows',hf+' floors',`${f1(p.mh)} m ÷ ${f1(p.ftf)} m`)+row('Full floors',full,`${f0(fp)} m² each`)+(top?row('Top floor',f0(top)+' m²','remaining FAR, set back'):'')+row('Gross floor area',f0(gfa)+' m²',`${(A?gfa/A:0).toFixed(2)} achieved FAR`)
+   +hd('Program')+(comA?row('Commercial GF',f0(comN)+' m² net',f0(comA)+' m² gross'):'')+row('Residential net',f0(resN)+' m²',`${p.eff}% of ${f0(resG)} m²`)+row('Units',units,`÷ ${f0(p.unit)} m² avg`)
+   +hd('Parking')+row('Spaces',spaces,`${p.pr}/unit${comA?` + 1 per ${f0(p.pc)} m² commercial`:''}`)+row('Parking area',f0(pA)+' m²',`× ${f0(p.ps)} m² per space`)+row('Basement levels',lev,bA?`${f0(bA)} m² per level`:'none')
+   +hd('Cost')+row('Above ground','€'+f0(gfa*p.ca),`${f0(gfa)} m² × €${f0(p.ca)}`)+row('Basement','€'+f0(basG*p.cb),`${f0(basG)} m² × €${f0(p.cb)}`)+row('<b>Total</b>','<b>€'+f0(cost)+'</b>',units?'€'+f0(cost/units)+' per unit':'');
+  draw();if(shape==='poly')plan();
+}
+let R;
+
+function draw(){
+  const {p,PL,FP,TP,BP,full,lev}=R,s=$('#iso');
+  const PJ=(x,y,z)=>[(x-y)*0.866,(x+y)*0.5-z];
+  const pt=a=>a.map(q=>PJ(...q).map(v=>v.toFixed(2)).join(',')).join(' ');
+  const zt=full*p.ftf,bz=-lev*3;
+  const all=[...PL.map(q=>PJ(q[0],q[1],0)),...PL.map(q=>PJ(q[0],q[1],bz))];
+  if(FP)FP.forEach(q=>all.push(PJ(q[0],q[1],zt+(TP?p.ftf:0))));
+  let mnx=Infinity,mny=Infinity,mxx=-Infinity,mxy=-Infinity;
+  all.forEach(([a,b])=>{mnx=Math.min(mnx,a);mxx=Math.max(mxx,a);mny=Math.min(mny,b);mxy=Math.max(mxy,b)});
+  const pad=Math.max(mxx-mnx,mxy-mny,1)*0.08;
+  s.setAttribute('viewBox',`${mnx-pad} ${mny-pad} ${mxx-mnx+2*pad} ${mxy-mny+2*pad}`);
+  const ns='vector-effect="non-scaling-stroke"',ln=(Q,z,ex)=>`<polygon points="${pt(Q.map(q=>[q[0],q[1],z]))}" ${ex} ${ns}/>`;
+  const seg=(a,b,z,ex)=>{const u=PJ(a[0],a[1],z),v=PJ(b[0],b[1],z);return `<line x1="${u[0].toFixed(2)}" y1="${u[1].toFixed(2)}" x2="${v[0].toFixed(2)}" y2="${v[1].toFixed(2)}" ${ex} ${ns}/>`};
+  const prism=(Q,z0,z1,topFill,step)=>{
+    const N=Q.length,faces=[];
+    for(let i=0;i<N;i++){const o=onorm(Q,i);if(o[0]+o[1]<=0.001)continue;const a=Q[i],b=Q[(i+1)%N];faces.push({d:a[0]+a[1]+b[0]+b[1],a,b,f:o[0]>o[1]?'var(--f2)':'var(--f1)'})}
+    faces.sort((u,v)=>u.d-v.d);
+    let g='';
+    for(const F of faces){
+      g+=`<polygon points="${pt([[F.a[0],F.a[1],z0],[F.b[0],F.b[1],z0],[F.b[0],F.b[1],z1],[F.a[0],F.a[1],z1]])}" fill="${F.f}" stroke="var(--ink)" stroke-width="1.4" ${ns}/>`;
+      for(let z=z0+step;z<z1-0.01;z+=step)g+=seg(F.a,F.b,z,'stroke="var(--ink)" stroke-opacity=".45" stroke-width="1"');
+    }
+    return g+ln(Q,z1,`fill="${topFill}" stroke="var(--ink)" stroke-width="1.4"`)};
+  let g='';
+  if(lev&&BP){
+    const ex='stroke="var(--ink)" stroke-opacity=".35" stroke-dasharray="4 3" stroke-width="1"';
+    for(let i=1;i<=lev;i++)g+=ln(BP,-i*3,'fill="none" '+ex);
+    BP.forEach(q=>{const a=PJ(q[0],q[1],0),b=PJ(q[0],q[1],bz);g+=`<line x1="${a[0].toFixed(2)}" y1="${a[1].toFixed(2)}" x2="${b[0].toFixed(2)}" y2="${b[1].toFixed(2)}" ${ex} ${ns}/>`})}
+  g+=ln(PL,0,'fill="var(--con)" fill-opacity=".85" stroke="var(--ink)" stroke-width="1.6"');
+  if(R.EV)g+=ln(R.EV,0,'fill="none" stroke="var(--ink)" stroke-dasharray="5 4" stroke-width="1"');
+  if(FP&&full>0)g+=prism(FP,0,zt,'var(--f3)',p.ftf);
+  if(TP)g+=prism(TP,zt,zt+p.ftf,'var(--acc)',p.ftf);
+  s.innerHTML=g;
+}
+
+/* ---------- plot editor (plan, y down, street at the bottom) ---------- */
+let drag=-1;
+function plan(){
+  const s=$('#pl'),{EV,FP}=R,xs=P.map(q=>q[0]),ys=P.map(q=>q[1]);
+  const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),ext=Math.max(x1-x0,y1-y0,5),pad=ext*0.14;
+  if(drag<0)s.setAttribute('viewBox',`${x0-pad} ${y0-pad} ${x1-x0+2*pad} ${y1-y0+2*pad}`);
+  const r=ext*0.022,fs=ext*0.034,pp=Q=>Q.map(q=>q[0].toFixed(2)+','+q[1].toFixed(2)).join(' '),ns='vector-effect="non-scaling-stroke"';
+  let g=`<polygon points="${pp(P)}" fill="var(--con)" stroke="var(--ink)" stroke-width="2" ${ns}/>`;
+  if(EV)g+=`<polygon points="${pp(EV)}" fill="none" stroke="var(--ink)" stroke-dasharray="5 4" stroke-width="1" ${ns}/>`;
+  if(FP)g+=`<polygon points="${pp(FP)}" fill="var(--f3)" stroke="var(--ink)" stroke-width="1" ${ns}/>`;
+  const c=cen(P);
+  P.forEach((a,i)=>{const b=P[(i+1)%P.length],mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,L=Math.hypot(b[0]-a[0],b[1]-a[1]),o=onorm(P,i);
+    g+=`<text x="${(mx+o[0]*fs*1.5).toFixed(2)}" y="${(my+o[1]*fs*1.5+fs*0.35).toFixed(2)}" font-size="${fs.toFixed(2)}" text-anchor="middle" fill="var(--mute)">${L.toFixed(1)}</text>`;
+    g+=`<g class="m" data-m="${i}"><circle cx="${mx}" cy="${my}" r="${r}" fill="var(--bg)" stroke="var(--ink)" stroke-width="1" ${ns}/><path d="M${mx-r*.5} ${my}h${r}M${mx} ${my-r*.5}v${r}" stroke="var(--ink)" stroke-width="1.4" ${ns}/></g>`});
+  P.forEach((q,i)=>g+=`<circle class="v" data-v="${i}" cx="${q[0]}" cy="${q[1]}" r="${r*1.3}" fill="${i===selV?'var(--acc)':'var(--ink)'}" stroke="var(--bg)" stroke-width="2" ${ns}/>`);
+  g+=`<text x="${c[0].toFixed(2)}" y="${(y1+pad*0.8).toFixed(2)}" font-size="${fs.toFixed(2)}" text-anchor="middle" fill="var(--ink)" font-weight="600">Street</text>`;
+  s.innerHTML=g;$('#delV').disabled=selV<0||P.length<=3;
+}
+const toM=e=>{const s=$('#pl'),q=new DOMPoint(e.clientX,e.clientY).matrixTransform(s.getScreenCTM().inverse());return [Math.round(q.x*10)/10,Math.round(q.y*10)/10]};
+$('#pl').addEventListener('pointerdown',e=>{
+  const v=e.target.closest('[data-v]'),m=e.target.closest('[data-m]');
+  if(v){drag=+v.dataset.v;selV=drag;$('#pl').setPointerCapture(e.pointerId);e.preventDefault();calc()}
+  else if(m){const i=+m.dataset.m,a=P[i],b=P[(i+1)%P.length];P.splice(i+1,0,[Math.round((a[0]+b[0])*5)/10,Math.round((a[1]+b[1])*5)/10]);selV=drag=i+1;$('#pl').setPointerCapture(e.pointerId);e.preventDefault();ptsOut();calc()}
+  else{selV=-1;calc()}
+});
+$('#pl').addEventListener('pointermove',e=>{if(drag<0)return;P[drag]=toM(e);calc()});
+const endDrag=()=>{if(drag<0)return;drag=-1;ptsOut();calc()};
+$('#pl').addEventListener('pointerup',endDrag);$('#pl').addEventListener('pointercancel',endDrag);
+$('#delV').onclick=()=>{if(selV<0||P.length<=3)return;P.splice(selV,1);selV=-1;ptsOut();calc()};
+$('#fromRect').onclick=()=>{P=rectP();selV=-1;ptsOut();calc()};
+$('#pts').addEventListener('change',()=>{const Q=$('#pts').value.split('\n').map(l=>l.match(/-?\d+(?:[.,]\d+)?/g)).filter(m=>m&&m.length>=2).map(m=>[n(m[0]),n(m[1])]);
+  if(Q.length>=3){P=Q;selV=-1;calc()}else ptsOut()});
+document.querySelectorAll('[data-shape]').forEach(b=>b.onclick=()=>setShape(b.dataset.shape));
+
+/* ---------- send to Floor Plan Studio ---------- */
+$('#fps').onclick=async()=>{
+  const r=R,Q=r.PL,mx=Math.min(...Q.map(q=>q[0])),my=Math.min(...Q.map(q=>q[1]));
+  const j={kind:'site-feasibility',v:1,name:'Site feasibility '+f0(r.A)+' m²',plot:Q.map(q=>[+(q[0]-mx).toFixed(2),+(q[1]-my).toFixed(2)]),
+    setback:{front:r.p.sf,back:r.p.sr,side:r.p.ss},zone:{maxH:r.p.mh,maxFl:r.hf,far:r.p.far,cov:r.p.cov},fh:r.p.ftf,
+    units:r.units,unit:r.p.unit,eff:r.p.eff,park:r.p.pr,gfa:Math.round(r.gfa),floors:r.floors,retailGF:!!r.p.gf};
+  const t=JSON.stringify(j);
+  if(window.parent!==window){try{window.parent.postMessage({fpsFeas:j},'*');return}catch(e){}}
+  $('#sendT').value=t;$('#send').hidden=false;
+  try{await navigator.clipboard.writeText(t);$('#sendH').textContent='Copied.'}catch(e){$('#sendH').textContent='Copy the text below.';$('#sendT').select()}
+};
+
+$('#frm').addEventListener('input',e=>{if(e.target.id!=='pts')calc()});
+load(saved&&saved.W?saved:PRE['City block']);
+$('#rs').onclick=()=>{load(PRE['City block']);calc()};
+$('#cp').onclick=async()=>{
+  const r=R,t=`Site feasibility\nPlot ${shape==='poly'?r.PL.length+' corners':f1(r.p.W)+' × '+f1(r.p.D)+' m'} = ${f0(r.A)} m²\nFootprint ${f0(r.fp)} m² · ${r.floors} floors · ${f1(r.H)} m\nGFA ${f0(r.gfa)} m² (FAR ${(r.gfa/r.A).toFixed(2)})\nUnits ${r.units} at ${f0(r.p.unit)} m² net\nParking ${r.spaces} spaces, ${r.lev} basement level(s)\nRough cost €${f0(r.cost)}`;
+  try{await navigator.clipboard.writeText(t);$('#cp').textContent='Copied'}catch(e){$('#cp').textContent='Copy blocked'}
+  setTimeout(()=>$('#cp').textContent='Copy summary',1800)};
+calc();
+}
+</script>
+<script>if(window.parent!==window){const b=document.getElementById("oldBanner");if(b)b.remove()}</script>
+</body>
+</html>
